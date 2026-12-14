@@ -1,0 +1,104 @@
+name: Nightly backup
+
+# Every night at 02:00 IST (and by hand from Actions → Nightly backup → Run workflow):
+#  1. Health check on the live site. This also counts as database activity, so the
+#     free Supabase plan never reaches its 7-day pause. A failure emails the repo owner.
+#  2. pg_dump of the app's schemas, encrypted with BACKUP_PASSPHRASE, kept 30 days as a
+#     run artifact: a copy outside Supabase (deleting the project deletes its own backups).
+#  3. Restore drill: the dump is restored into a throwaway Postgres 17 and row counts of
+#     the key tables must equal the live ones. The time it took is in the run summary.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   DATABASE_URL_MIGRATE  already there (Session pooler, port 5432)
+#   APP_URL               already there
+#   BACKUP_PASSPHRASE     NEW: a long random passphrase. Keep it in your password manager:
+#                         without it the backups can't be opened.
+# To restore: download the artifact, then
+#   gpg -d chairside.dump.gpg > chairside.dump && pg_restore --no-owner -d <target-url> chairside.dump
+
+on:
+  schedule:
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+concurrency: nightly-backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      drill:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore-drill-only
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL_MIGRATE }}
+      APP_URL: ${{ secrets.APP_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      DRILL_URL: postgresql://postgres:restore-drill-only@localhost:5433/postgres
+      PG: docker run --rm -i --network host -v ${{ github.workspace }}:/w -w /w postgres:17
+    steps:
+      - name: Secrets present (never printed)
+        run: |
+          for s in DATABASE_URL APP_URL BACKUP_PASSPHRASE; do
+            if [ -z "${!s}" ]; then echo "::error::Secret for $s is missing (see the comment at the top of this file)."; exit 1; fi
+          done
+
+      - name: Live site health (also keeps the free database awake)
+        run: |
+          body=$(curl -fsS --max-time 60 "$APP_URL/api/health" || true)
+          echo "health: $body"
+          if [ "$body" != '{"ok":true}' ]; then
+            # A paused database can take a minute to wake: try once more.
+            sleep 45
+            body=$(curl -fsS --max-time 60 "$APP_URL/api/health" || true)
+            echo "health (retry): $body"
+            [ "$body" = '{"ok":true}' ] || { echo "::error::Live site or database is down: $APP_URL/api/health did not answer ok."; exit 1; }
+          fi
+
+      - name: Live row counts
+        run: |
+          q="select 'organisations',count(*) from organisations union all select 'patients',count(*) from patients union all select 'invoices',count(*) from invoices union all select 'receipts',count(*) from receipts union all select 'ledger_entries',count(*) from ledger_entries union all select 'appointments',count(*) from appointments union all select 'audit_log',count(*) from audit_log order by 1"
+          $PG psql "$DATABASE_URL" -AtF' ' -v ON_ERROR_STOP=1 -c "$q" > live-counts.txt
+          cat live-counts.txt
+
+      - name: Dump
+        run: |
+          $PG pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges -n public -n drizzle -f /w/chairside.dump
+          ls -l chairside.dump
+
+      - name: Restore drill
+        run: |
+          start=$(date +%s)
+          $PG psql "$DRILL_URL" -q -v ON_ERROR_STOP=1 -c "create role chairside_app nologin; create schema if not exists extensions; create extension if not exists btree_gist schema extensions;"
+          $PG pg_restore --no-owner --no-privileges -d "$DRILL_URL" /w/chairside.dump 2> restore-errors.txt || true
+          q="select 'organisations',count(*) from organisations union all select 'patients',count(*) from patients union all select 'invoices',count(*) from invoices union all select 'receipts',count(*) from receipts union all select 'ledger_entries',count(*) from ledger_entries union all select 'appointments',count(*) from appointments union all select 'audit_log',count(*) from audit_log order by 1"
+          $PG psql "$DRILL_URL" -AtF' ' -v ON_ERROR_STOP=1 -c "$q" > drill-counts.txt
+          secs=$(( $(date +%s) - start ))
+          echo "restore took ${secs}s"; echo "restore warnings: $(wc -l < restore-errors.txt)"
+          {
+            echo "### Nightly backup $(date -u +%F)"
+            echo "- Dump: $(du -h chairside.dump | cut -f1)"
+            echo "- Restore drill: ${secs}s, $(wc -l < restore-errors.txt) warning lines"
+            echo '```'; paste live-counts.txt drill-counts.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! diff -q live-counts.txt drill-counts.txt; then
+            echo "::error::Restored row counts differ from live. Backup not trusted."; head -20 restore-errors.txt; exit 1
+          fi
+
+      - name: Encrypt
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o chairside.dump.gpg chairside.dump <<< "$BACKUP_PASSPHRASE"
+          sudo shred -u chairside.dump  # written by the container as root
+          ls -l chairside.dump.gpg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chairside-db-${{ github.run_id }}
+          path: chairside.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
