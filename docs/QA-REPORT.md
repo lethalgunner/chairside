@@ -264,3 +264,29 @@ None open from this pass. All 96 screen checks in the sweep came back clean: no 
 ### Not verified
 - The real 12-hour session expiry on the live site, and real UPI apps (carried over from Sprint 2).
 - Dev-only `npm audit` advisories (vitest, esbuild, tinypool): not in the production bundle; logged for the CTO.
+
+## Chairside Admin, demo clinic, website (ADR-023) — 23 Dec 2026
+**Built:** operator console at `/console`; prepare-and-claim with a starter price list; 14-day trial then view-only; "Chairside Clinic Demo" builder and demo links; the public website; the nightly backup reports its result to Health.
+
+### Automated (final tree, all executed)
+| Suite | Tests | Pass |
+|---|---|---|
+| `npx vitest run` | 572 | 572 |
+| `npm run test:db` | 255 | 255 |
+| `npm run test:e2e` (specs 01–19 unchanged, plus `20-console`, `21-site`) | 121 | 121 |
+| typecheck / `next build` / `npm audit --omit=dev` | — | clean / clean / 0 |
+
+### Checked and clean
+- Upgrade rehearsal: a database made by the previous release (`4c4d933`) and seeded takes migration `0021`; its clinic stays on `pilot`, counts as claimed, has no trial and isn't paused. Running the migration twice changes nothing.
+- View-only is refused by the services, not only hidden on screen; export still works.
+- The demo builder refuses a clinic that isn't marked as a demo; every table with an `org_id` is in its wipe list.
+- Every website page at 1280 and 375 px: accessibility scan, no sideways scroll, no broken link or picture.
+
+### Found and fixed on the way
+- The first demo test left 24,000 rows behind and broke two older treatment-plan tests that look up a tooth number across all clinics. The demo test now cleans up; the older tests are untouched.
+- Next.js 15.5.28 → 15.5.31 and semver, for advisories published since the last release.
+
+### Not verified
+- Anything on the live site: not deployed yet. In particular the demo build time on Vercel (local: about 5 seconds; the page allows 60).
+- The backup reporting step inside GitHub Actions (its SQL was run locally).
+- Legal text (terms, privacy) and GST rates in the starter list: a lawyer and a CA.

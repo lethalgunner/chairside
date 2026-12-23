@@ -54,6 +54,8 @@ Local Postgres 16 is enough; set `PW_CHROMIUM` to a Chromium binary if Playwrigh
 - **Help ships with the feature (ADR-022).** Changed a screen? Update its article in `src/content/help/`, run
   `npm run help:build`, add a line to `WHATS_NEW`. Bold = exact on-screen words, checked by `help.test.ts`.
   Help is public: nothing internal, no real clinic or patient.
+- **Chairside Admin and the website (ADR-023).** `src/console/` + `src/app/console/` are KS's only; clinic code never imports
+  them. `src/app/(site)/` may only claim what works today (`site.test.ts`). Demo code touches `is_demo` clinics only.
 
 ## Stop and ask KS (do not guess) when
 - A change would alter a convention above, a GST treatment or rate, pricing/entitlements, or an accepted ADR.

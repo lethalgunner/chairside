@@ -14,3 +14,11 @@ export function hostRule(host: string | null, pathname: string, adminHost: strin
   if (onAdmin) return isConsole || pathname === '/api/health' ? 'console' : 'to_console';
   return isConsole ? 'not_found' : 'app';
 }
+
+/** True on the website's own address (SITE_HOST), where the front page is the website and not the sign-in page. */
+export function isSiteHost(host: string | null, siteHost: string | undefined): boolean {
+  const site = siteHost?.trim().toLowerCase();
+  if (!site) return false;
+  const h = (host ?? '').toLowerCase().split(':')[0];
+  return h === site || h === `www.${site}`;
+}

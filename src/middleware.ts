@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { hostRule } from '@/lib/nav/hosts';
+import { hostRule, isSiteHost } from '@/lib/nav/hosts';
 import { loginHref, PATH_HEADER } from '@/lib/nav/safe-next';
 
 /** Pages anyone may open. Each does its own checking. */
@@ -26,7 +26,7 @@ export function middleware(req: NextRequest) {
   // Self-serve (Sprint 7): forgotten password, clinic sign-up, and public marketing pages (/welcome, /pricing).
   // /claim and /try carry a one-time or demo link, checked by the page (ADR-023).
   if (PUBLIC.has(pathname)) return NextResponse.next();
-  if (pathname === '/' && !req.cookies.get('cs_session') && process.env.MARKETING_HOME === '1') {
+  if (pathname === '/' && !req.cookies.get('cs_session') && (process.env.MARKETING_HOME === '1' || isSiteHost(req.headers.get('host'), process.env.SITE_HOST))) {
     return NextResponse.rewrite(new URL('/welcome', req.url));
   }
   // A doctor's calendar feed (LET-170): the token in the link is the credential, checked by the route.

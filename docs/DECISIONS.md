@@ -566,3 +566,39 @@ rebuilds them on the server, where the `.md` files don't exist. The first versio
 against the source, so renaming a button fails the build until its article is updated. A new screen without
 a `SCREEN_HELP` entry fails too. "Who can do this" and the role table come from `permissions.ts`.
 The test proves the words exist, not that the steps are right: read the steps on the screen.
+
+## ADR-023 — Chairside Admin, the demo clinic and the website (KS, 23 Dec 2026)
+
+**Why.** Setting up a clinic meant editing a JSON file and running GitHub Actions. KS asked for one master
+console, only for him; a demo clinic for sales; and a website. Sales is KS and Dr Anshul; KS provisions.
+
+**Chairside Admin** (`src/console`, `src/app/console`). The operator is not a clinic user: separate tables,
+cookie and password, plus a code from an authenticator app (TOTP) and eight one-use recovery codes. The first
+set-up needs KS signed in to Chairside *and* his current password; there is no other way to create an operator.
+Sessions last 2 hours idle, 12 at most; five wrong tries lock it for 15 minutes. Every action goes to `operator_log`, which a
+trigger makes append-only. It shows counts and dates about a clinic, **never patients or bills**, and has no
+"sign in as". Console tables carry `clinic_id`, not `org_id`, on purpose: they are about a clinic, not owned by
+one, so they sit outside the tenant rules (ADR-019), with RLS on and nothing granted to `chairside_app`.
+
+**Prepare and claim.** KS types name, city and owner; the clinic is made with a starter list of 42 treatments
+at ₹0 and nobody can sign in. The owner opens a one-time link (14 days, stored hashed), accepts the terms and
+chooses a password. No one else ever knows it. Sales may fill in real prices; the owner confirms them.
+
+**Trial.** 14 days from the claim, then view-only. View-only is applied to the person's grants
+(`viewOnly`), so every service that checks a capability refuses to write, not just the screens. It leaves
+looking and exporting. It is worked out on each request; no nightly job. Existing clinics are plan `pilot`,
+which never expires.
+
+**Demo clinic.** "Chairside Clinic Demo" is rebuilt whole by one button: two branches, 90 days of
+work, dated back from today. The builder refuses any clinic without `is_demo`. Phone numbers are `00000…`, so
+nobody real can be messaged. Demo links work until they expire (1, 7 or 30 days) or KS switches them off, and sign the visitor in as a demo user only.
+
+**Website.** Same app, public pages (`src/app/(site)`), no clinic data. Rule: it may only claim what works
+today; anything else sits under "not yet" or "planned". Closed to search engines until `SITE_HOST` is set.
+
+**GST.** The starter list puts taxable goods at 5%: the 12% rate ended on 22 Sep 2025. The older defaults in
+`tax.ts` (12% prosthetics, 18% retail) are **not** changed here. ⚖️ KS and the CA decide.
+
+**Not built, on purpose.** Switching a clinic from test bills to real ones (needs the CA; ADR-012), taking
+payment for Chairside, and signing in as a clinic. **Before clinics outside the family:** RLS step 2
+(LET-152) and a nightly backup that works. ⚖️ Terms and privacy text are drafts for a lawyer.

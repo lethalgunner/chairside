@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hostRule } from './hosts';
+import { hostRule, isSiteHost } from './hosts';
 
 describe('which address serves what', () => {
   it('without an admin address, the console is a path', () => {
@@ -15,5 +15,11 @@ describe('which address serves what', () => {
     expect(hostRule('admin.example', '/', a)).toBe('to_console');
     expect(hostRule('admin.example', '/patients', a)).toBe('to_console');
     expect(hostRule('app.example', '/patients', a)).toBe('app');
+  });
+  it('knows the website’s own address, with or without www', () => {
+    expect(isSiteHost('chairside.example', 'chairside.example')).toBe(true);
+    expect(isSiteHost('www.chairside.example:443', 'chairside.example')).toBe(true);
+    expect(isSiteHost('app.chairside.example', 'chairside.example')).toBe(false);
+    expect(isSiteHost('anything', undefined)).toBe(false);
   });
 });

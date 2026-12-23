@@ -53,5 +53,21 @@ Repo → *Settings → Secrets and variables → Actions → New repository secr
 ## 7. Changes after go-live
 Push to the production branch → CI runs → Vercel builds, migrates, deploys. For schema changes run `npm run db:generate`, review and commit the SQL, and deploy outside clinic hours (after 21:30 IST or Sunday). *Actions → Admin → migrate* applies migrations by hand if ever needed.
 
-## 8. Ending the pilot
+## 8. Chairside Admin, the demo clinic and the website (ADR-023)
+Migration `0021_console` applies itself on deploy. Then, **KS**:
+1. Sign in to Chairside as yourself, then open `/console/setup` in the same browser. Type your Chairside password, choose a different one for Chairside Admin (14+ characters), scan the code with an authenticator app and save the eight recovery codes.
+2. *Demo clinic → Build the demo clinic.* About 10 seconds. *Refresh demo data* gives a clean start before a demo.
+3. *Health* shows the nightly backup, database size and failed sign-ins. The backup line turns green after the next good run.
+
+The website is at `/welcome`. With a domain, point these at Vercel and set the variables (names in `.env.example`):
+
+| Address | Variable | Effect |
+|---|---|---|
+| `admin.<domain>` | `ADMIN_HOST` | Chairside Admin answers only there; `/console` elsewhere is a 404 |
+| `<domain>` | `SITE_HOST` | "/" is the website, and search engines may list it |
+| `app.<domain>` | `APP_URL` | Links we send use it |
+
+Undo: remove the variable and redeploy. The migration only adds columns and tables, so the previous deployment keeps working on it.
+
+## 9. Ending the pilot
 Data is disposable (ADR-012). Before a real go-live, start a fresh Supabase project rather than deleting rows, and keep the old one read-only until Dr Anshul confirms. Deleting a Supabase project also deletes its backups.
