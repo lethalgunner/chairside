@@ -152,8 +152,28 @@ export const organisations = pgTable('organisations', {
   recallCleaningDays: integer('recall_cleaning_days').notNull().default(182),
   recallContinueDays: integer('recall_continue_days').notNull().default(7),
   recallReviewDays: integer('recall_review_days').notNull().default(30),
+  /**
+   * Set only from Chairside Admin (ADR-023), never by the clinic. Clinics that
+   * existed before the console are 'pilot' with no trial end, so nothing about
+   * them changes. See domain/access.ts for what makes a clinic view-only.
+   */
+  plan: text('plan').notNull().default('pilot'),
+  trialEndsOn: date('trial_ends_on'),
+  pausedAt: timestamp('paused_at', { withTimezone: true }),
+  /** Synthetic data only. The demo builder refuses to touch a clinic without this. */
+  isDemo: boolean('is_demo').notNull().default(false),
+  demoBuiltAt: timestamp('demo_built_at', { withTimezone: true }),
+  /** Who the clinic was prepared for. Null on clinics that weren't. */
+  contactName: text('contact_name'),
+  contactPhone: text('contact_phone'),
+  /** Prepared in the console and not yet taken over by its owner. Null = not prepared, or already claimed. */
+  awaitingClaimSince: timestamp('awaiting_claim_since', { withTimezone: true }),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }),
+  termsVersion: text('terms_version'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => ({
+  planCheck: check('organisations_plan_check', sql`${t.plan} in ('pilot', 'trial', 'books', 'demo')`),
+}));
 
 export const branches = pgTable(
   'branches',
@@ -1564,4 +1584,127 @@ export const stockMovements = pgTable(
     costCheck: check('stock_movements_cost_check', sql`${t.unitCostPaise} is null or ${t.unitCostPaise} >= 0`),
     itemBranchIdx: index('stock_movements_item_branch_idx').on(t.stockItemId, t.branchId),
   }),
+);
+
+// ---------------------------------------------------------------------------
+// Chairside Admin (ADR-023). These belong to Chairside, not to any clinic, so
+// they carry no org_id on purpose: the clinic's restricted role gets no policy
+// on them and can read nothing here. A clinic is named by `clinicId`.
+// ---------------------------------------------------------------------------
+
+/** People who run Chairside itself. Separate from clinic logins in every way. */
+export const operators = pgTable(
+  'operators',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull(),
+    fullName: text('full_name').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    /** Base32. Useless without the password, but treat a database copy as a secret. */
+    totpSecret: text('totp_secret').notNull(),
+    /** Null until the first right code: an unconfirmed operator can't sign in. */
+    totpConfirmedAt: timestamp('totp_confirmed_at', { withTimezone: true }),
+    /** The last 30-second step used, so one code never works twice. */
+    totpLastStep: bigint('totp_last_step', { mode: 'number' }),
+    /** SHA-256 of each unused recovery code. */
+    recoveryHashes: jsonb('recovery_hashes').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ emailUnique: uniqueIndex('operators_email_unique').on(t.email) }),
+);
+
+export const operatorSessions = pgTable(
+  'operator_sessions',
+  {
+    /** SHA-256 of the cookie value. */
+    idHash: text('id_hash').primaryKey(),
+    operatorId: uuid('operator_id').notNull().references(() => operators.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ operatorIdx: index('operator_sessions_operator_idx').on(t.operatorId) }),
+);
+
+/** What was done from the console. Insert-only: a trigger refuses changes and deletes. */
+export const operatorLog = pgTable(
+  'operator_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    operatorId: uuid('operator_id').references(() => operators.id),
+    action: text('action').notNull(),
+    clinicId: uuid('clinic_id'),
+    clinicName: text('clinic_name'),
+    detail: text('detail'),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ atIdx: index('operator_log_at_idx').on(t.at) }),
+);
+
+/** The link a new owner opens to take over a prepared clinic. */
+export const clinicClaims = pgTable(
+  'clinic_claims',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    clinicId: uuid('clinic_id').notNull().references(() => organisations.id),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tokenUnique: uniqueIndex('clinic_claims_token_unique').on(t.tokenHash),
+    clinicIdx: index('clinic_claims_clinic_idx').on(t.clinicId),
+  }),
+);
+
+/** Links that open the demo clinic as one of its made-up staff. Never for a real clinic. */
+export const demoLinks = pgTable(
+  'demo_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    label: text('label').notNull(),
+    /** Which made-up person: the login's email in the demo clinic. Survives a rebuild. */
+    demoEmail: text('demo_email').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    useCount: integer('use_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ tokenUnique: uniqueIndex('demo_links_token_unique').on(t.tokenHash) }),
+);
+
+/** "Book a demo" on the website. */
+export const leads = pgTable(
+  'leads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    fullName: text('full_name').notNull(),
+    clinicName: text('clinic_name').notNull(),
+    city: text('city').notNull(),
+    phone: text('phone').notNull(),
+    chairs: text('chairs'),
+    note: text('note'),
+    status: text('status').notNull().default('new'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    statusCheck: check('leads_status_check', sql`${t.status} in ('new', 'contacted', 'won', 'closed')`),
+    createdIdx: index('leads_created_idx').on(t.createdAt),
+  }),
+);
+
+/** Jobs that run outside the app (the nightly backup) report here, newest row wins. */
+export const systemChecks = pgTable(
+  'system_checks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    ok: boolean('ok').notNull(),
+    detail: text('detail'),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ kindIdx: index('system_checks_kind_idx').on(t.kind, t.at) }),
 );

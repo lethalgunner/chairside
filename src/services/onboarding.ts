@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, or } from 'drizzle-orm';
+import { and, count, eq, gt, isNotNull, or } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { branches, catalogueItems, invoices, memberships, organisations, patients, providerBranches, providers, users } from '@/db/schema';
 import { hashPassword } from '@/lib/auth/password';
@@ -53,7 +53,7 @@ export async function setupProgress(ctx: TenantContext): Promise<SetupStep[]> {
   const db = getDb();
   const one = async (q: Promise<{ n: number }[]>) => ((await q)[0]?.n ?? 0) > 0;
   const [prices, doctors, header, team, patient, bill] = await Promise.all([
-    one(db.select({ n: count() }).from(catalogueItems).where(and(eq(catalogueItems.orgId, ctx.orgId), eq(catalogueItems.active, true)))),
+    one(db.select({ n: count() }).from(catalogueItems).where(and(eq(catalogueItems.orgId, ctx.orgId), eq(catalogueItems.active, true), gt(catalogueItems.defaultPricePaise, 0)))), // a starter list with no prices yet isn't done
     one(db.select({ n: count() }).from(providers).innerJoin(providerBranches, eq(providerBranches.providerId, providers.id)).where(and(eq(providers.orgId, ctx.orgId), eq(providers.active, true)))),
     one(db.select({ n: count() }).from(branches).where(and(eq(branches.orgId, ctx.orgId), or(isNotNull(branches.printName), isNotNull(branches.printLogo), isNotNull(branches.upiId))))),
     one(db.select({ n: count() }).from(users).where(and(eq(users.orgId, ctx.orgId), eq(users.active, true))).then((r) => [{ n: (r[0]?.n ?? 0) - 1 }])),

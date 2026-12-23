@@ -5,7 +5,9 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, gt, lt, sql } from 'drizzle-orm';
 import { getDb, type DB, type Tx } from '@/db/client';
-import { branches, loginFailures, memberships, sessions, users } from '@/db/schema';
+import { branches, loginFailures, memberships, organisations, sessions, users } from '@/db/schema';
+import { clinicAccess } from '@/domain/access';
+import { businessDate } from '@/domain/dates';
 import { accessibleBranches, type Grant, type Role } from '@/domain/permissions';
 import { writeAudit } from '@/services/audit';
 import type { TenantContext } from '@/services/context';
@@ -83,9 +85,10 @@ export async function contextFromSession(
   const db = getDb();
   const now = new Date();
   const [row] = await db
-    .select({ session: sessions, user: users })
+    .select({ session: sessions, user: users, org: { plan: organisations.plan, trialEndsOn: organisations.trialEndsOn, pausedAt: organisations.pausedAt } })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
+    .innerJoin(organisations, eq(organisations.id, users.orgId))
     .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now)))
     .limit(1);
   if (!row || !row.user.active || !row.user.passwordHash) return null;
@@ -94,7 +97,11 @@ export async function contextFromSession(
     .select({ role: memberships.role, branchId: memberships.branchId })
     .from(memberships)
     .where(and(eq(memberships.userId, row.user.id), eq(memberships.orgId, row.user.orgId)));
-  const grants: Grant[] = grantRows.map((g) => ({ role: g.role as Role, branchId: g.branchId }));
+  // Trial over or paused (ADR-023): every grant drops to looking only, so every
+  // capability check in the app refuses changes without knowing why.
+  const access = clinicAccess(row.org, businessDate(now));
+  const viewOnly = access.mode === 'view_only';
+  const grants: Grant[] = grantRows.map((g) => ({ role: g.role as Role, branchId: g.branchId, ...(viewOnly ? { viewOnly } : {}) }));
   if (grants.length === 0) return null;
 
   const orgBranches = await db
@@ -127,6 +134,7 @@ export async function contextFromSession(
       grants,
       branchIds,
       activeBranchId,
+      access,
     },
     refreshedExpiry,
   };

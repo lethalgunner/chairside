@@ -252,7 +252,7 @@ export const SUGGESTED_TEMPLATES: { key: string; name: string; language: Languag
   { key: 'comeback', name: 'Come-back due', language: 'en', body: 'Namaste {first_name}, it’s time for your next visit at {branch}.\nCall us on {phone} to book a time. Thank you!' },
   { key: 'dues', name: 'Money owed', language: 'en', body: 'Namaste {first_name}, a gentle reminder from {branch}: {amount_due} is pending on your account.\nYou can pay by UPI to {upi_id}, or at the clinic on your next visit.\nQuestions? Call us on {phone}. Thank you!' },
 ];
-const SUGGESTED_RULES: { trigger: Trigger; offsetMinutes: number; everyDays?: number; maxTimes?: number; template: string }[] = [
+export const SUGGESTED_RULES: { trigger: Trigger; offsetMinutes: number; everyDays?: number; maxTimes?: number; template: string }[] = [
   { trigger: 'booked', offsetMinutes: 0, template: 'confirm' },
   { trigger: 'before_appointment', offsetMinutes: 1440, template: 'remind' },
   { trigger: 'before_appointment', offsetMinutes: 120, template: 'remind' },

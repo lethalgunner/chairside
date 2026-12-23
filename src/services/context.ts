@@ -1,3 +1,4 @@
+import type { Access } from '@/domain/access';
 import { can, type Capability, type Grant } from '@/domain/permissions';
 
 /**
@@ -14,6 +15,8 @@ export interface TenantContext {
   branchIds: string[];
   /** The branch selected in the switcher, or 'all' (view-only, multi-branch users). */
   activeBranchId: string | 'all';
+  /** Trial days left, or why the clinic is view-only (ADR-023). Absent in scripts and tests. */
+  access?: Access;
 }
 
 export class ForbiddenError extends Error {

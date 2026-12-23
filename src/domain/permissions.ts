@@ -152,22 +152,27 @@ export interface Grant {
   role: Role;
   /** null means the grant applies at every branch in the org. */
   branchId: string | null;
+  /** The clinic's trial ended or it is paused (ADR-023): the role keeps only what it takes to look. */
+  viewOnly?: boolean;
 }
 
-export function can(grants: readonly Grant[], capability: Capability, branchId: string): boolean {
-  return grants.some(
-    (g) =>
-      (g.branchId === null || g.branchId === branchId) &&
-      ROLE_CAPABILITIES[g.role].includes(capability),
-  );
+/** What a role keeps while its clinic is view-only. Looking and taking your data out, never changing anything. */
+const VIEW_ONLY: readonly Capability[] = ['patient.view', 'report.branch', 'report.gst', 'data.export'];
+
+function grants(g: Grant, capability: Capability): boolean {
+  return ROLE_CAPABILITIES[g.role].includes(capability) && (!g.viewOnly || VIEW_ONLY.includes(capability));
+}
+
+export function can(held: readonly Grant[], capability: Capability, branchId: string): boolean {
+  return held.some((g) => (g.branchId === null || g.branchId === branchId) && grants(g, capability));
 }
 
 /**
  * For org-level settings (the team): the capability must come from an
  * org-wide grant, so a grant at one branch never reaches people at another.
  */
-export function canOrgWide(grants: readonly Grant[], capability: Capability): boolean {
-  return grants.some((g) => g.branchId === null && ROLE_CAPABILITIES[g.role].includes(capability));
+export function canOrgWide(held: readonly Grant[], capability: Capability): boolean {
+  return held.some((g) => g.branchId === null && grants(g, capability));
 }
 
 /** Branches where the user holds any grant, given every branch in the org. */
