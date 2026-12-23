@@ -1,5 +1,23 @@
 # QA report
 
+## Help centre and "just updated" message (LET-185, LET-186, ADR-021) — 23 Dec 2026
+**Built on:** `main` `e07b575` · **Result:** pass. Specs 01–18 unchanged. The same suites passed on `e07b575` first, in the same workspace.
+
+| Suite | Result |
+|---|---|
+| `npm test` | 537 / 537 (+142: every on-screen word quoted in 40 articles exists in the source; links, pictures and roles exist; every screen has a "?" article; nothing internal in public text; search finds the right article for 13 real questions; compiled copy matches the files) |
+| `npm run test:db` | 218 / 218 (no change) |
+| `npm run test:e2e` | 109 / 109 in one full run (+9 in `19-help`: public without sign-in while other pages still redirect; search; 404 page; "?" keeps a half-filled form; help survives a save; all 40 articles at 390 px with pictures; out-of-date form and sign-in page ask for a reload). axe clean |
+
+| ID | Sev | Found | Fix |
+|---|---|---|---|
+| H-Q1 | S2 | Nearly every save calls `revalidatePath('/', 'layout')`, which clears the help pages; rebuilding them read files that aren't on the server → 404 after any save | Articles compiled into the code. Proven with the files removed: cache MISS, page still renders |
+| H-Q2 | S2 | A sign-in page left open over an update crashed with "Application error" | `src/app/error.tsx` asks for a reload |
+| H-Q3 | S3 | Old help and Getting started said mobile and name are enough to register; sex and age are required too | Both corrected |
+
+**Known, not fixed:** the empty Recalls page says "under “Next visit”"; the card is called "Remind to come back". Next.js patch: LET-187.
+**Not run:** the live site (needs KS's push).
+
 ## Sprints 7–9: set it up yourself, reminders your way, switch in a day — 10 Nov 2026
 **Branch:** `v1/s9-switch` (contains S7, S8, S9) on top of `main` `520a849` · **Result:** pass. KS's rule for these sprints: no change to existing workflows; every earlier test must pass unchanged.
 
