@@ -1,12 +1,19 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { unstable_isUnrecognizedActionError, useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { afterAction } from './after-action';
 import { isSignedOutResult, loginHref } from './safe-next';
 
 /** Shown when the action never reached the server or its answer never came back (T23, Q12). */
 export const NOT_SENT = 'Not sent: check the internet and press again. Nothing was saved.';
+
+/**
+ * Shown when the page was opened before an update went live (LET-186). The new
+ * version doesn't know the old page's buttons, so pressing again can't help
+ * and the internet isn't to blame: only a reload does. Nothing ran.
+ */
+export const UPDATED = 'Chairside was just updated. Reload the page, then try again. Nothing was saved.';
 
 /**
  * Submit state for a form that calls a server action (T18). Replaces
@@ -48,10 +55,10 @@ export function useActionForm(form: string) {
         return null;
       }
       return res;
-    } catch {
+    } catch (err) {
       inFlight.current = false;
       setBusy(false);
-      setNotSent(NOT_SENT);
+      setNotSent(unstable_isUnrecognizedActionError(err) ? UPDATED : NOT_SENT);
       return null;
     }
   }, []);
