@@ -41,6 +41,16 @@ export function checkLogo(dataUrl: string): { ok: true; bytes: number } | { ok: 
   return { ok: true, bytes: bin.length };
 }
 
+/**
+ * A bill line's description is frozen at issue as "Root canal treatment, tooth 23".
+ * On paper the tooth goes on its own line under the treatment. Splitting it here,
+ * not at issue, means bills already issued print the same way.
+ */
+export function billLineText(description: string): { name: string; tooth: string | null } {
+  const m = /^(.+), tooth (\d[\d,\s]*)$/.exec(description);
+  return m ? { name: m[1]!, tooth: `Tooth ${m[2]!.trim()}` } : { name: description, tooth: null };
+}
+
 export function checkPrintHeader(input: PrintHeaderInput): Checked<PrintHeaderValues> {
   const fieldErrors: FieldErrors = {};
   const one = (s: string) => s.trim().replace(/\s+/g, ' ');

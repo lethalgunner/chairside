@@ -535,3 +535,11 @@ grants for `chairside_app` (ADR-019).
 discount limit per role (`role_discount_caps`; none by default, owner never capped, checked only when a
 line has a discount); per-treatment appointment length and come-back gap on price-list items; per-clinic
 come-back gaps (defaults 182/182/7/30 days, as before).
+
+## ADR-021 — Clinic feedback on bills (Dr Vij parallel run, 23 Dec 2026)
+
+**Printed bill.** The tooth prints on its own line under the treatment, and the totals say "Treatment",
+not "Treatment (exempt)". HSN/SAC is not printed when no line on the bill charges GST. A bill that charges
+GST still prints it. This is display only: the code and tax treatment stay on every line, on the bill
+screen and in the Bill lines export. ⚖️ Whether a GST-registered clinic must print HSN/SAC on an
+exempt-only bill (bill of supply, CGST Rule 49) is for the CA, before the real bill series starts.

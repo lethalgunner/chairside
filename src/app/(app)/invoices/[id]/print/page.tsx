@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireContext } from '@/lib/auth';
 import { displayDate } from '@/domain/dates';
 import { formatINR, type Paise } from '@/domain/money';
+import { billLineText } from '@/domain/print';
 import { amountInWords } from '@/domain/words';
 import { getPrintHeader } from '@/services/branches';
 import { getInvoice } from '@/services/invoices';
@@ -22,6 +23,9 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
   const [head, patient] = await Promise.all([getPrintHeader(ctx, inv.branchId), getPatient(ctx, inv.patientId)]);
   const t = inv.totals;
   const test = testSeriesEnabled();
+  // The clinic doesn't want HSN/SAC on treatment bills. A bill that charges GST
+  // keeps it until a CA says otherwise. The code stays stored and exported. ⚖️
+  const showHsn = t.taxablePaise > 0;
   return (
     <>
       <PrintBar title={`Bill ${inv.number}`} back={{ href: `/invoices/${inv.id}`, label: 'Back to bill' }} testNote={test ? 'Test series: not a tax invoice' : null} />
@@ -44,7 +48,7 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
           <thead>
             <tr>
               <th>Item</th>
-              <th>HSN/SAC</th>
+              {showHsn ? <th>HSN/SAC</th> : null}
               <th className="num">Qty</th>
               <th className="num">Rate</th>
               <th className="num">Discount</th>
@@ -53,21 +57,27 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
             </tr>
           </thead>
           <tbody>
-            {inv.lines.map((l) => (
-              <tr key={l.id}>
-                <td>{l.description}</td>
-                <td>{l.hsnSacCode}</td>
-                <td className="num">{l.quantity}</td>
-                <td className="num">{formatINR(l.unitPricePaise as Paise)}</td>
-                <td className="num">{l.discountPaise ? formatINR(l.discountPaise as Paise) : '—'}</td>
-                <td className="num">{l.gstRateBp ? `${l.gstRateBp / 100}%` : 'Exempt'}</td>
-                <td className="num">{formatINR(l.lineTotalPaise as Paise)}</td>
-              </tr>
-            ))}
+            {inv.lines.map((l) => {
+              const { name, tooth } = billLineText(l.description);
+              return (
+                <tr key={l.id}>
+                  <td>
+                    {name}
+                    {tooth ? <div>{tooth}</div> : null}
+                  </td>
+                  {showHsn ? <td>{l.hsnSacCode}</td> : null}
+                  <td className="num">{l.quantity}</td>
+                  <td className="num">{formatINR(l.unitPricePaise as Paise)}</td>
+                  <td className="num">{l.discountPaise ? formatINR(l.discountPaise as Paise) : '—'}</td>
+                  <td className="num">{l.gstRateBp ? `${l.gstRateBp / 100}%` : 'Exempt'}</td>
+                  <td className="num">{formatINR(l.lineTotalPaise as Paise)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         <div className="totals">
-          {t.exemptPaise ? <div><span>Treatment (exempt)</span><span>{formatINR(t.exemptPaise)}</span></div> : null}
+          {t.exemptPaise ? <div><span>Treatment</span><span>{formatINR(t.exemptPaise)}</span></div> : null}
           {t.taxablePaise ? <div><span>Taxable value</span><span>{formatINR(t.taxablePaise)}</span></div> : null}
           {t.cgstPaise ? <div><span>CGST</span><span>{formatINR(t.cgstPaise)}</span></div> : null}
           {t.sgstPaise ? <div><span>SGST</span><span>{formatINR(t.sgstPaise)}</span></div> : null}

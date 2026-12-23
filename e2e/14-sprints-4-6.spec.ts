@@ -195,7 +195,11 @@ test('owner at Kanpur: plan with an estimate, sitting 1 done and billed at the a
   await page.getByRole('link', { name: 'Print' }).click();
   await expect(page.locator('.print-doc')).toContainText('Vij Dental Care Kanpur');
   await expect(page.locator('.print-doc')).toContainText('TEST BILL · NOT A TAX INVOICE');
-  await expect(page.locator('.print-doc')).toContainText('Root canal treatment, tooth 36');
+  // Clinic feedback: tooth on its own line, no HSN/SAC and no "(exempt)" on a treatment-only bill.
+  await expect(page.locator('.print-doc').getByText('Tooth 36', { exact: true })).toBeVisible();
+  await expect(page.locator('.print-doc')).not.toContainText(', tooth');
+  await expect(page.locator('.print-doc')).not.toContainText('HSN/SAC');
+  await expect(page.locator('.print-doc')).not.toContainText('(exempt)');
 
   // Patient page: plan, work card.
   await page.goto('/patients');

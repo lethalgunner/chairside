@@ -58,6 +58,13 @@ test('register → bill → part payment → ledger → day close → locked', a
   await expect(page.getByRole('row', { name: /Toothbrush/ })).toContainText('₹141.60');
   await expect(page.getByText('TEST SERIES', { exact: false })).toBeVisible();
 
+  // On paper: this bill charges GST, so HSN/SAC stays; the tooth has its own line.
+  await page.getByRole('link', { name: 'Print', exact: true }).click();
+  await expect(page.locator('.print-doc').getByText('HSN/SAC', { exact: true })).toBeVisible();
+  await expect(page.locator('.print-doc').getByText('Tooth 26', { exact: true })).toBeVisible();
+  await expect(page.locator('.print-doc')).not.toContainText('(exempt)');
+  await page.getByRole('link', { name: '← Back to bill' }).click();
+
   // Pay 5,000 by UPI; the allocation is spelled out first.
   await page.getByRole('link', { name: 'Record payment' }).click();
   await page.getByLabel('Amount received (₹)').fill('5000');
