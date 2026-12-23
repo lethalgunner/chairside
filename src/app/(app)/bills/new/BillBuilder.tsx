@@ -141,7 +141,6 @@ export default function BillBuilder({ patient, branch, catalogue: listed, doctor
       if (d === null) return { computed: null, problem: `Discount on “${l.name}”: enter rupees, like 500 or 1,500.` };
       const gross = multiply(l.unitPricePaise, q);
       if (d > gross) return { computed: null, problem: `Discount on ${l.name} is more than its price (${formatINR(gross, { paise: gross % 100 !== 0 })}).` };
-      if (d > 0 && l.discountReason.trim().length < 3) return { computed: null, problem: `Give a reason for the discount on “${l.name}”.` };
       const capProblem = overCap([{ description: l.name, grossPaise: gross, discountPaise: d }], discountCapBp);
       if (capProblem) return { computed: null, problem: capProblem };
       inputs.push({ description: l.name, quantity: q, unitPricePaise: l.unitPricePaise, discountPaise: d, taxCategory: l.taxCategory, hsnSacCode: l.hsnSacCode, gstRateBp: l.gstRateBp });
@@ -302,7 +301,7 @@ export default function BillBuilder({ patient, branch, catalogue: listed, doctor
                     <th scope="col">Tooth</th>
                     <th scope="col" className="num">Qty</th>
                     <th scope="col" className="num">Price</th>
-                    <th scope="col">Discount (₹) and reason{discountCapBp !== null ? <span className="muted small"> {discountCapBp === 0 ? '(owner only)' : `(up to ${percentWords(discountCapBp)} a line)`}</span> : null}</th>
+                    <th scope="col">Discount (₹){discountCapBp !== null ? <span className="muted small"> {discountCapBp === 0 ? '(owner only)' : `(up to ${percentWords(discountCapBp)} a line)`}</span> : null}</th>
                     <th scope="col" className="num">Line total</th>
                     <th scope="col"><span className="sr-only">Remove</span></th>
                   </tr>
@@ -331,7 +330,7 @@ export default function BillBuilder({ patient, branch, catalogue: listed, doctor
                         <td>
                           <input aria-label={`Discount for ${l.name}`} className="small-in num" inputMode="decimal" value={l.discount} onChange={(e) => update(l.key, { discount: e.target.value })} placeholder="0" />
                           {parseDiscount(l.discount) ? (
-                            <input aria-label={`Reason for discount on ${l.name}`} className="small-in" value={l.discountReason} onChange={(e) => update(l.key, { discountReason: e.target.value })} placeholder="Reason" />
+                            <input aria-label={`Reason for discount on ${l.name}`} className="small-in" style={{ width: 150 }} value={l.discountReason} onChange={(e) => update(l.key, { discountReason: e.target.value })} placeholder="Reason (optional)" maxLength={120} />
                           ) : null}
                         </td>
                         <td className="num strong">{cl ? formatINR(cl.lineTotalPaise) : '—'}</td>

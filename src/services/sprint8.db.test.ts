@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb } from '@/db/client';
 import { createFixture, key, type Fixture } from '@/test/fixtures';
-import { issueBill, listInvoices } from './invoices';
+import { getInvoice, issueBill, listInvoices } from './invoices';
 import { getDiscountCaps, myDiscountCapBp, saveDiscountCaps } from './discounts';
 import { ForbiddenError } from './context';
 import { getClinicSettings, saveRecallDays } from './clinic';
@@ -101,6 +101,19 @@ describe('discount limits per role (Sprint 8)', () => {
     expect(bad.ok ? [] : Object.keys(bad.fieldErrors)).toEqual(['front_desk']);
     expect(await getDiscountCaps(f.ctx('owner'))).toEqual({ front_desk: 1000 });
     expect(await myDiscountCapBp(other.ctx('desk'), other.pune.id)).toBeNull();
+  });
+
+  it('a blank reason issues and is stored as null, and the limit still applies (ADR-021)', async () => {
+    const noReason = (discountPaise: number, pid: string, discountReason?: string) =>
+      issueBill(f.ctx('desk'), { patientId: pid, doctorId: f.doctorId, idempotencyKey: key(), mode: 'issue', lines: [{ catalogueItemId: f.items.rct, quantity: 1, discountPaise, discountReason }] });
+    for (const reason of [undefined, '  ']) {
+      const res = await noReason(45_000, await patient(), reason);
+      if (res.kind !== 'issued') throw new Error('not issued');
+      const inv = await getInvoice(f.ctx('desk'), res.invoiceId);
+      expect(inv!.lines[0]).toMatchObject({ discountPaise: 45_000, discountReason: null });
+      expect(inv!.createdBy).toBe(f.ctx('desk').userId);
+    }
+    await expect(noReason(45_001, await patient())).rejects.toThrow(/your limit is 10%/);
   });
 
   it('clearing the limit restores the old behaviour', async () => {

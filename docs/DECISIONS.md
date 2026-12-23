@@ -543,3 +543,6 @@ not "Treatment (exempt)". HSN/SAC is not printed when no line on the bill charge
 GST still prints it. This is display only: the code and tax treatment stay on every line, on the bill
 screen and in the Bill lines export. ⚖️ Whether a GST-registered clinic must print HSN/SAC on an
 exempt-only bill (bill of supply, CGST Rule 49) is for the CA, before the real bill series starts.
+
+**Discount reason is optional** (KS, 23 Dec). It was required (BIL-02) and stopped the desk issuing a bill.
+Limits per role (Sprint 8) still apply, and the bill still records the amount and who issued it.

@@ -49,7 +49,8 @@ export const issueBillInput = z
           procedureId: z.string().uuid().optional(),
           quantity: z.number().int().min(1).max(99),
           discountPaise: paiseSchema.default(0),
-          discountReason: z.string().trim().max(120).optional(),
+          // Optional since ADR-021; blank is stored as null, not ''.
+          discountReason: z.string().trim().max(120).optional().transform((r) => r || undefined),
           toothNumber: z.string().trim().max(10).optional(),
         }),
       )
@@ -59,9 +60,6 @@ export const issueBillInput = z
     v.lines.forEach((l, i) => {
       if (!l.catalogueItemId === !l.procedureId) {
         ctx.addIssue({ code: 'custom', path: ['lines', i], message: 'Each line needs exactly one item.' });
-      }
-      if (l.discountPaise > 0 && !(l.discountReason && l.discountReason.length >= 3)) {
-        ctx.addIssue({ code: 'custom', path: ['lines', i], message: 'Give a reason for the discount.' });
       }
     });
     if (v.mode === 'unbilled' && v.lines.some((l) => l.procedureId)) {

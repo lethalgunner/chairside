@@ -40,7 +40,9 @@ test('register → bill → part payment → ledger → day close → locked', a
   await filter.press('Enter');
   await page.getByLabel('Tooth for Root canal treatment').fill('26');
   await page.getByLabel('Discount for Zirconia crown').fill('600');
-  await expect(page.locator('.callout[role="alert"]')).toContainText('Give a reason');
+  // A discount doesn't need a reason (ADR-021); one can still be noted.
+  await expect(page.locator('.kv.totals')).toContainText('₹10,690.00');
+  await expect(page.locator('.callout[role="alert"]')).toHaveCount(0);
   await page.getByLabel('Reason for discount on Zirconia crown').fill('Senior citizen');
   await expect(page.locator('.kv.totals')).toContainText('₹10,690.00');
   await expect(page.locator('.kv.totals')).toContainText('₹669.60'); // 648.00 + 21.60; the 0.40 rounding is its own line
