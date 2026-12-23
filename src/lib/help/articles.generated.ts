@@ -836,7 +836,7 @@ export const ARTICLES: Article[] = [
   "title": "Give a discount",
   "category": "money",
   "order": 2,
-  "summary": "A rupee amount and a reason on each line, within your limit.",
+  "summary": "A rupee amount on each line, within your limit.",
   "can": [
    "invoice.issue"
   ],
@@ -862,13 +862,13 @@ export const ARTICLES: Article[] = [
    {
     "t": "ol",
     "items": [
-     "On the line, type the amount under **Discount (₹) and reason**.",
-     "Type a short reason, at least 3 letters."
+     "On the line, type the amount under **Discount (₹)**.",
+     "Add a reason if you like. A box appears for it, and it's optional."
     ]
    },
    {
     "t": "p",
-    "text": "A discount can't be more than the line's price."
+    "text": "A discount can't be more than the line's price. The bill records the amount and who issued it."
    },
    {
     "t": "h2",

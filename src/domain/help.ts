@@ -99,6 +99,8 @@ export const WHATS_NEW: ReleaseNote[] = [
     items: [
       'A full help centre: search it, or press ? at the top of any screen for help with that screen.',
       'If Chairside is updated while a page is open, it now asks you to reload instead of blaming the internet.',
+      'A discount no longer needs a reason. You can still add one.',
+      'Printed bills show the tooth on its own line, and leave out HSN/SAC when nothing on the bill has GST.',
     ],
   },
   {

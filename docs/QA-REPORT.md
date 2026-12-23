@@ -1,7 +1,8 @@
 # QA report
 
-## Help centre and "just updated" message (LET-185, LET-186, ADR-021) — 23 Dec 2026
-**Built on:** `main` `e07b575` · **Result:** pass. Specs 01–18 unchanged. The same suites passed on `e07b575` first, in the same workspace.
+## Help centre and "just updated" message (LET-185, LET-186, ADR-022) — 23 Dec 2026
+**Built on:** `main` `c8e6c33` · **Result:** pass. This change edits no earlier spec. The suites also passed on `e07b575` first, in the same workspace.
+**The word check earned its keep on day one:** `c8e6c33` made discount reasons optional while the articles were being written; after rebasing, `help.test.ts` failed on the Discounts article by name.
 
 | Suite | Result |
 |---|---|
