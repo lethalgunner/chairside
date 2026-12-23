@@ -6,8 +6,8 @@
 
 | Suite | Result |
 |---|---|
-| `npm test` | 537 / 537 (+142: every on-screen word quoted in 40 articles exists in the source; links, pictures and roles exist; every screen has a "?" article; nothing internal in public text; search finds the right article for 13 real questions; compiled copy matches the files) |
-| `npm run test:db` | 218 / 218 (no change) |
+| `npm test` | 539 / 539 (+142: every on-screen word quoted in 40 articles exists in the source; links, pictures and roles exist; every screen has a "?" article; nothing internal in public text; search finds the right article for 13 real questions; compiled copy matches the files) |
+| `npm run test:db` | 219 / 219 (no change here) |
 | `npm run test:e2e` | 109 / 109 in one full run (+9 in `19-help`: public without sign-in while other pages still redirect; search; 404 page; "?" keeps a half-filled form; help survives a save; all 40 articles at 390 px with pictures; out-of-date form and sign-in page ask for a reload). axe clean |
 
 | ID | Sev | Found | Fix |
