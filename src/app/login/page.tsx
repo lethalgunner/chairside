@@ -31,6 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <LoginForm next={next} />
         {emailConfigured() ? <p className="small"><Link className="link" href="/forgot">Forgot password?</Link></p> : null}
         {signupEnabled() ? <p className="small">New clinic? <Link className="link" href="/signup">Set up your clinic</Link></p> : null}
+        <p className="small"><Link className="link" href="/welcome">About Chairside &amp; pricing →</Link></p>
         <p className="pilot-note">Pilot test. Your clinic’s existing software remains the official record.</p>
       </div>
     </div>

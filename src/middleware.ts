@@ -14,8 +14,13 @@ import { loginHref, PATH_HEADER } from '@/lib/nav/safe-next';
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname === '/login' || pathname === '/setup' || pathname === '/api/health') return NextResponse.next();
-  // Self-serve (Sprint 7): forgotten password and clinic sign-up are public; each checks its own switch.
-  if (pathname === '/forgot' || pathname === '/signup') return NextResponse.next();
+  // Self-serve (Sprint 7): forgotten password, clinic sign-up, and public marketing pages (/welcome, /pricing).
+  if (pathname === '/forgot' || pathname === '/signup' || pathname === '/welcome' || pathname === '/pricing') {
+    return NextResponse.next();
+  }
+  if (pathname === '/' && !req.cookies.get('cs_session') && process.env.MARKETING_HOME === '1') {
+    return NextResponse.rewrite(new URL('/welcome', req.url));
+  }
   // A doctor's calendar feed (LET-170): the token in the link is the credential, checked by the route.
   if (pathname.startsWith('/calendar/')) return NextResponse.next();
   const search = new URLSearchParams(req.nextUrl.search);
