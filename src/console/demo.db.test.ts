@@ -7,6 +7,7 @@ import { contextFromSession } from '@/lib/auth/session';
 import type { TenantContext } from '@/services/context';
 import { getDaySummary } from '@/services/daybook';
 import { issueBill } from '@/services/invoices';
+import { todaysMessages } from '@/services/messages';
 import { registerPatient } from '@/services/patients';
 import { dashboard, receivables, unbilledProcedures } from '@/services/reports';
 import { queueFor } from '@/services/visits';
@@ -33,6 +34,10 @@ beforeAll(async () => {
   owner = (await contextFromSession(s!.sessionId, 'all'))!.ctx;
 }, 120_000);
 afterAll(async () => {
+  // Leave the shared test database as we found it: 24,000 demo rows would turn up in other tests' lookups.
+  await getDb().transaction(async (tx) => {
+    for (const t of WIPE_ORDER) await tx.execute(sql`delete from ${sql.identifier(t)} where org_id = ${clinicId}`);
+  });
   await closeDb();
 });
 
@@ -88,6 +93,15 @@ describe('the demo clinic', () => {
     expect(q.some((v) => v.seenNotBilled)).toBe(true);
     expect((await receivables(owner, owner.branchIds)).rows.length).toBeGreaterThan(20);
     expect([...(await closeStreaks(owner, owner.branchIds)).values()].every((n) => n > 40)).toBe(true);
+  });
+
+  it('has a short list of messages to send, not a month of them', async () => {
+    const { token } = await createDemoLink(op, { label: 'desk msgs', staffKey: 'priya', days: 1 });
+    const desk = (await contextFromSession((await enterDemo(token))!.sessionId, undefined))!.ctx;
+    const q = await todaysMessages(desk, desk.branchIds[0]!);
+    expect(q.dueNow.length).toBeGreaterThan(1);
+    expect(q.dueNow.length).toBeLessThanOrEqual(12);
+    expect(q.dueNow.every((m) => m.href)).toBe(true);
   });
 
   it('dates nothing after now except bookings and come-back dates', async () => {

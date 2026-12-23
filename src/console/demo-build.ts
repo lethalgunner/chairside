@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { getDb, type Tx } from '@/db/client';
 import * as s from '@/db/schema';
@@ -13,7 +13,7 @@ import { STARTER_TREATMENTS, starterRow } from '@/domain/starter-prices';
 import { computeInvoice, type TaxCategory } from '@/domain/tax';
 import { hashPassword } from '@/lib/auth/password';
 import { UserFacingError } from '@/services/context';
-import { SUGGESTED_RULES, SUGGESTED_TEMPLATES } from '@/services/messages';
+import { SUGGESTED_RULES, SUGGESTED_TEMPLATES, todaysMessages } from '@/services/messages';
 import { testSeriesEnabled } from '@/services/util';
 import {
   DEMO_ALLERGIES, DEMO_CASH_OUT, DEMO_CLINIC_NAME, DEMO_HOURS, DEMO_PRICES, DEMO_REFERRALS, DEMO_RX, DEMO_STAFF, DEMO_STOCK,
@@ -581,7 +581,7 @@ async function insertAll(tx: Tx, rows: ReturnType<typeof demoRows>): Promise<num
 export async function rebuildDemo(op: Pick<Operator, 'id'> | null, now = new Date()): Promise<{ clinicId: string; rows: number }> {
   // Nobody knows this password: the demo is only ever opened by a demo link.
   const passwordHash = await hashPassword(randomBytes(32).toString('base64url'));
-  return getDb().transaction(async (tx) => {
+  const built = await getDb().transaction(async (tx) => {
     // One rebuild at a time.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('chairside-demo'))`);
     const found = await tx.select().from(s.organisations).where(eq(s.organisations.isDemo, true)).for('update');
@@ -601,4 +601,23 @@ export async function rebuildDemo(op: Pick<Operator, 'id'> | null, now = new Dat
     await logOperator(tx, op, found[0] ? 'demo.rebuild' : 'demo.create', { clinic: { id: clinicId, name: DEMO_CLINIC_NAME } });
     return { clinicId, rows };
   });
+  await sendOldMessages(built.clinicId, now);
+  return built;
+}
+
+/** This desk keeps up: all but today's handful of messages went out yesterday. */
+async function sendOldMessages(orgId: string, now: Date): Promise<void> {
+  const db = getDb();
+  const yesterday = instant(addDays(businessDate(now), -1), 18 * 60);
+  const desks = await db.select({ id: s.users.id, name: s.users.fullName, branchId: s.memberships.branchId }).from(s.memberships).innerJoin(s.users, eq(s.users.id, s.memberships.userId)).where(and(eq(s.memberships.orgId, orgId), eq(s.memberships.role, 'front_desk')));
+  for (const d of desks) {
+    if (!d.branchId) continue;
+    const ctx = { orgId, userId: d.id, userName: d.name, grants: [{ role: 'front_desk' as const, branchId: d.branchId }], branchIds: [d.branchId], activeBranchId: d.branchId };
+    // Marking one message can bring up an older one behind it, so go round until the list is short.
+    for (let round = 0; round < 8; round++) {
+      const due = (await todaysMessages(ctx, d.branchId, now)).dueNow.sort((a, b) => b.dueAt.getTime() - a.dueAt.getTime()).slice(7);
+      if (due.length === 0) break;
+      await db.insert(s.messageSends).values(due.map((m) => ({ orgId, branchId: d.branchId!, patientId: m.patientId, ruleId: m.ruleId, key: m.key, outcome: 'sent', at: yesterday, by: d.id }))).onConflictDoNothing();
+    }
+  }
 }

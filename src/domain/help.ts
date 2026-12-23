@@ -94,6 +94,14 @@ export interface ReleaseNote {
 /** Newest first. */
 export const WHATS_NEW: ReleaseNote[] = [
   {
+    id: '2026-12-trial',
+    date: '2026-12-23',
+    items: [
+      'New clinics start from a private link: check the name, choose a password, and the clinic is ready.',
+      'A free trial lasts 14 days. When it ends you can still see and download everything; nothing is deleted.',
+    ],
+  },
+  {
     id: '2026-12-help',
     date: '2026-12-23',
     items: [

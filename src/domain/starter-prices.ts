@@ -3,8 +3,11 @@
  * names. Every price is ₹0 on purpose: we don't know a clinic's prices and a
  * made-up one would end up on a bill. The owner fills them in.
  *
- * UNVERIFIED until a CA confirms: which items are goods or cosmetic follows
- * CATEGORY_DEFAULTS in tax.ts, the same as the price-list form suggests.
+ * UNVERIFIED until a CA confirms. Which items are goods or cosmetic follows
+ * CATEGORY_DEFAULTS in tax.ts. The rates for goods do not: those defaults still
+ * say 12% and 18%, but the 12% slab ended on 22 Sep 2025 (56th GST Council) and
+ * dental prosthetics and toothbrushes are listed at 5%. Changing the defaults is
+ * KS's and the CA's call; a new list shouldn't start wrong.
  */
 import { CATEGORY_DEFAULTS, type TaxCategory } from './tax';
 
@@ -14,8 +17,10 @@ export interface StarterItem {
   category: string;
   taxCategory: TaxCategory;
   minutes: number | null;
+  hsn?: string;
+  gstRateBp?: number;
 }
-const t = (code: string, name: string, category: string, minutes: number | null, taxCategory: TaxCategory = 'exempt_healthcare'): StarterItem => ({ code, name, category, taxCategory, minutes });
+const t = (code: string, name: string, category: string, minutes: number | null, taxCategory: TaxCategory = 'exempt_healthcare', tax: { hsn?: string; gstRateBp?: number } = taxCategory === 'goods_prosthetic' ? { gstRateBp: 500 } : {}): StarterItem => ({ code, name, category, taxCategory, minutes, ...tax });
 
 export const STARTER_TREATMENTS: readonly StarterItem[] = [
   t('CONS', 'Consultation', 'Diagnostics', 15),
@@ -58,14 +63,14 @@ export const STARTER_TREATMENTS: readonly StarterItem[] = [
   t('RETN', 'Retainer', 'Braces', 30, 'goods_prosthetic'),
   t('WHIT', 'Teeth whitening', 'Cosmetic', 60, 'cosmetic_service'),
   t('NGRD', 'Night guard', 'Other', 30, 'goods_prosthetic'),
-  t('TBRU', 'Toothbrush', 'Sold at reception', null, 'goods_retail'),
+  t('TBRU', 'Toothbrush', 'Sold at reception', null, 'goods_retail', { hsn: '9603', gstRateBp: 500 }),
   t('MWSH', 'Mouthwash', 'Sold at reception', null, 'goods_retail'),
 ];
 
 /** Rows ready for catalogue_items, without org or price. */
 export function starterRow(i: StarterItem) {
   const d = CATEGORY_DEFAULTS[i.taxCategory];
-  return { code: i.code, name: i.name, category: i.category, taxCategory: i.taxCategory, hsnSacCode: d.hsnSacCode, gstRateBp: d.gstRateBp, isGoods: d.isGoods, defaultMinutes: i.minutes };
+  return { code: i.code, name: i.name, category: i.category, taxCategory: i.taxCategory, hsnSacCode: i.hsn ?? d.hsnSacCode, gstRateBp: i.gstRateBp ?? d.gstRateBp, isGoods: d.isGoods, defaultMinutes: i.minutes };
 }
 
 /** First three letters of the city, padded if it is short: "Pune" → PUN. Always a valid branch code. */

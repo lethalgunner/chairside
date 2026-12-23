@@ -102,3 +102,15 @@ jobs:
           path: chairside.dump.gpg
           retention-days: 30
           if-no-files-found: error
+
+      # Tells Chairside Admin's Health page how the night went (ADR-023). Never fails the
+      # backup itself: a database that hasn't had migration 0021 yet has no such table.
+      - name: Report to Chairside Admin
+        if: always() && env.DATABASE_URL != ''
+        run: |
+          ok=${{ job.status == 'success' }}
+          detail=""
+          if [ "$ok" = "true" ]; then detail="$(du -h chairside.dump.gpg | cut -f1), restore tested"; fi
+          $PG psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -v ok="$ok" -v detail="$detail" <<'SQL' || echo "::warning::Could not report to Chairside Admin."
+          insert into system_checks (kind, ok, detail) values ('backup', :'ok'::boolean, nullif(:'detail', ''));
+          SQL

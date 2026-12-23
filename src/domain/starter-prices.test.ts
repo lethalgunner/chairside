@@ -9,6 +9,10 @@ describe('starter treatments', () => {
     expect(new Set(STARTER_TREATMENTS.map((i) => i.code)).size).toBe(STARTER_TREATMENTS.length);
     expect(new Set(STARTER_TREATMENTS.map((i) => i.name)).size).toBe(STARTER_TREATMENTS.length);
   });
+  it('never uses the 12% slab, which ended on 22 Sep 2025', () => {
+    expect(STARTER_TREATMENTS.map(starterRow).filter((r) => r.gstRateBp === 1200)).toEqual([]);
+    expect(starterRow(STARTER_TREATMENTS.find((i) => i.code === 'CZIR')!)).toMatchObject({ gstRateBp: 500, hsnSacCode: '9021' });
+  });
   it('every one passes the price-list form’s own checks', () => {
     for (const i of STARTER_TREATMENTS) {
       const r = starterRow(i);
