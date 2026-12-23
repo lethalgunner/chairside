@@ -14,9 +14,14 @@ import { businessDate, istTime, shortDay } from './dates';
 import { googleCalendarLink } from './ics';
 import { formatINR, type Paise } from './money';
 
-/** A 10-digit Indian mobile → the international digits wa.me wants (no +, no 0). */
+/**
+ * A 10-digit Indian mobile → the international digits wa.me wants (no +, no 0).
+ * 00000 numbers exist only in the demo clinic (ADR-023; no form accepts one).
+ * They pass, so a demo shows the WhatsApp buttons, and WhatsApp itself says
+ * nobody has that number.
+ */
 export function waNumber(mobile10: string): string | null {
-  return /^[6-9]\d{9}$/.test(mobile10) ? `91${mobile10}` : null;
+  return /^([6-9]\d{9}|00000\d{5})$/.test(mobile10) ? `91${mobile10}` : null;
 }
 
 /** wa.me link. Without a number, WhatsApp asks the sender to pick a chat. */

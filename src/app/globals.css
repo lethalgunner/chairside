@@ -1973,3 +1973,6 @@ input.filter { width: 100%; max-width: 320px; margin: 6px 0; }
   border-top: 1px solid var(--line);
   padding: 16px 0;
 }
+
+/* Trial and view-only notice (ADR-023) */
+.trial-bar { background: var(--amber-soft); color: var(--ink); padding: 8px clamp(16px, 3vw, 32px); font-size: 13px; }

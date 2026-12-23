@@ -98,7 +98,7 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
   const today = businessDate(now);
   const nowMinute = (now.getTime() - instant(today, 0).getTime()) / 60_000;
   // Whatever time it is built, the demo should look like the middle of a working day.
-  const pretend = Math.min(18 * 60, Math.max(12 * 60 + 15, nowMinute));
+  const pretend = Math.min(18 * 60, Math.max(12 * 60 + 50, nowMinute));
   /** Nothing in the demo may be dated later than now. */
   const at = (day: string, minute: number) => {
     const t = instant(day, minute);
@@ -361,21 +361,27 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
     p.open.push({ invoiceId, branch: b, due: bill.totalPaise });
 
     // The payment, spread over what they owe at this branch, oldest bill first.
-    const owed = p.open.filter((o) => o.branch === b);
-    const totalDue = owed.reduce((a, o) => a + o.due, 0);
-    const plan = v.step.pays ?? weighted([['all', 86], ['half', 9], ['later', 5]] as ['all' | 'half' | 'later', number][]);
-    const pay = plan === 'all' ? totalDue : plan === 'later' ? 0 : plan === 'half' ? Math.min(totalDue, Math.round(bill.totalPaise / 2 / 50_000) * 50_000) : Math.min(totalDue, plan * 100);
+    const totalDue = p.open.reduce((x, o) => x + (o.branch === b ? o.due : 0), 0);
+    const plan = v.step.pays ?? (c.journey.steps.length === 1 && day < addDays(today, -HISTORY_DAYS) ? 'all' : weighted([['all', 93], ['half', 5], ['later', 2]] as ['all' | 'half' | 'later', number][]));
+    takePayment(p, b, day, v.done + 6, plan === 'all' ? totalDue : plan === 'later' ? 0 : plan === 'half' ? Math.min(totalDue, Math.round(bill.totalPaise / 2 / 50_000) * 50_000) : Math.min(totalDue, plan * 100));
+    if (p.open.length && !debtors.includes(p)) debtors.push(p);
+  }
+
+  /** Everyone who owes something, so that some of them can come in and pay it later. */
+  const debtors: Patient[] = [];
+  function takePayment(p: Patient, b: B, day: string, minute: number, pay: number) {
     if (pay <= 0) return;
-    const paidAt = at(day, v.done + 6);
+    const paidAt = at(day, minute);
     const modeOf = weighted([['upi', 56], ['cash', 27], ['card', 14], ['bank_transfer', 3]] as ['upi' | 'cash' | 'card' | 'bank_transfer', number][]);
     const receiptId = randomUUID();
     const rec = nextNumber(b, 'receipt', day);
     const reference = modeOf === 'cash' ? null : `DEMO${between(100000, 999999)}`;
+    active.add(`${b}|${day}`);
     out.receipts.push({ id: receiptId, orgId, branchId: branchId[b], patientId: p.id, number: rec.number, receivedOn: day, mode: modeOf, reference, amountPaise: pay, idempotencyKey: `demo-${receiptId}`, createdBy: deskOf[b], createdAt: paidAt });
     if (modeOf === 'cash') cash.set(`${b}|${day}`, (cash.get(`${b}|${day}`) ?? 0) + pay);
     let left = pay;
-    for (const o of owed) {
-      const use = Math.min(left, o.due);
+    for (const o of p.open) {
+      const use = o.branch === b ? Math.min(left, o.due) : 0;
       if (use <= 0) continue;
       out.receiptAllocations.push({ orgId, receiptId, invoiceId: o.invoiceId, amountPaise: use, createdAt: paidAt });
       o.due -= use;
@@ -428,7 +434,7 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
         for (let m = mins(h.from); m + 30 <= mins(h.to); m += 30) if (m + 30 <= SLOTS_LUNCH[0] || m >= SLOTS_LUNCH[1]) slots.push(m);
         const busy = kind === 'ahead' ? between(2, 5) : kind === 'today' ? between(8, 10) : between(4, 7);
         // Today's morning is full, so there is plenty to show even at breakfast.
-        const chosen = slots.map((m) => [m, kind === 'today' && m < 12 * 60 ? 0 : rnd()] as const).sort((x, y) => x[1] - y[1]).slice(0, Math.min(busy, slots.length)).map(([m]) => m).sort((x, y) => x - y);
+        const chosen = slots.map((m) => [m, kind === 'today' && m < 13 * 60 ? 0 : rnd()] as const).sort((x, y) => x[1] - y[1]).slice(0, Math.min(busy, slots.length)).map(([m]) => m).sort((x, y) => x - y);
         for (const slot of chosen) {
           const i = waiting.findIndex((w) => w.dueOn <= day && w.course.doctor === d && w.course.branch === b);
           const follow = i >= 0 ? waiting.splice(i, 1)[0]!.course : null;
@@ -456,6 +462,18 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
       }
       if (kind === 'ahead') continue;
 
+      // Right now there is always someone in the chair and someone waiting.
+      if (kind === 'today') {
+        const last = [...seen].sort((x, y) => x.slot - y.slot).slice(-3);
+        const room = [[27, -6, 'in_chair'], [16, 11, 'arrived'], [5, 24, 'arrived']] as const;
+        last.forEach((v, i) => {
+          const [ago, seat, status] = room[i + 3 - last.length]!;
+          Object.assign(v, { arrived: pretend - ago, seated: pretend + seat, done: pretend + seat + 32 });
+          const a = v.appointmentId && out.appointments.find((x) => x.id === v.appointmentId);
+          if (a) a.status = status;
+        });
+      }
+
       // Waiting room, in the order people arrived.
       seen.sort((x, y) => x.arrived - y.arrived || x.slot - y.slot);
       seen.forEach((v, i) => {
@@ -471,7 +489,7 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
       const finished = seen.filter((v) => kind !== 'today' || v.done <= pretend).sort((x, y) => x.done - y.done);
       finished.forEach((v, i) => {
         const fromEnd = finished.length - 1 - i;
-        const mode = kind === 'today' && b === 'BAN' && fromEnd === 0 ? 'nothing' : kind === 'today' && fromEnd <= 2 && fromEnd >= 1 ? 'unbilled' : 'bill';
+        const mode = kind === 'today' && b === 'BAN' && fromEnd === 0 ? 'nothing' : kind === 'today' && fromEnd <= (b === 'BAN' ? 2 : 1) && fromEnd >= 1 ? 'unbilled' : 'bill';
         finish(v, day, mode);
         const next = v.course.journey.steps[v.course.step + 1];
         // One in nine doesn't come back: that's what an unfinished plan looks like.
@@ -480,6 +498,14 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
           waiting.push({ course: v.course, dueOn: addDays(day, next.gap) });
         }
       });
+
+      // Some of what is owed comes in by itself: people drop by, or answer a reminder.
+      if (kind === 'past') {
+        for (const p of [...debtors]) {
+          const due = p.open.reduce((x, o) => x + (o.branch === b ? o.due : 0), 0);
+          if (due > 0 && chance(due > 1_500_000 ? 0.02 : 0.05)) takePayment(p, b, day, between(1110, 1150), due > 1_500_000 ? Math.round(due / 2 / 50_000) * 50_000 : due);
+        }
+      }
 
       // Cash out, then the day close.
       const key = `${b}|${day}`;
@@ -505,7 +531,9 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
   }
   // Recalls for people already booked again would be closed by the real app.
   const bookedAhead = new Set(out.appointments.filter((a) => a.startsAt > now).map((a) => `${a.branchId}${a.patientId}`));
-  for (const r of out.recalls) if (bookedAhead.has(`${r.branchId}${r.patientId}`)) Object.assign(r, { status: 'done', closedBy: r.createdBy, closedAt: now });
+  // And most of the overdue ones have been dealt with, leaving a list someone would really work through.
+  for (const r of out.recalls) if (r.dueOn < addDays(today, -2) && chance(0.8)) Object.assign(r, { status: 'done', closedBy: r.createdBy, closedAt: instant(r.dueOn, 700) });
+  for (const r of out.recalls) if (r.status !== 'done' && bookedAhead.has(`${r.branchId}${r.patientId}`)) Object.assign(r, { status: 'done', closedBy: r.createdBy, closedAt: now });
   // Dr. Kabir is away next week.
   out.providerLeave.push({ orgId, providerId: providerId.kabir, startsOn: addDays(today, AHEAD_DAYS + 3), endsOn: addDays(today, AHEAD_DAYS + 5), note: 'Conference', createdBy: uid('ananya') });
   for (const x of series.values()) out.invoiceSeries.push({ orgId, branchId: branchId[x.b], financialYear: x.fy, documentType: x.type, lastNumber: x.n });

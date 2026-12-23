@@ -1,0 +1,40 @@
+/* Chairside Admin (ADR-023). Built from the app's own tokens; a dark side bar so it is never mistaken for a clinic. */
+.console .sidebar { background: #10231e; border-right: 0; color: #e6f0ec; }
+.console .sidebar .brand-mark { background: #e6f0ec; color: #10231e; }
+.console nav.main a { color: #b9cdc6; }
+.console nav.main a:hover { background: #1b352e; color: #fff; }
+.console nav.main a.active { background: #e6f0ec; color: #10231e; }
+.console nav.main .count { background: #f1c36b; color: #2b2005; }
+.console .sidebar-foot, .console .sidebar-foot .who { color: #b9cdc6; border-color: #2a463e; }
+.console .sidebar-foot button { color: #fff; }
+.console main { max-width: 1120px; }
+@media (max-width: 860px) {
+  .console .sidebar { gap: 12px; }
+  .console nav.main { flex-direction: row; flex-wrap: wrap; }
+}
+.console h3 { margin: 0 0 8px; font-size: 14px; }
+.c-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); margin-right: 7px; vertical-align: 1px; }
+.c-dot.good { background: var(--ok); }
+.c-dot.warn, .c-dot.attention { background: #d08a1d; }
+.c-link { border: 1px solid var(--jade); background: var(--jade-soft); border-radius: 9px; padding: 14px 15px; margin-bottom: 16px; }
+.c-link input { width: 100%; font-family: var(--mono); font-size: 12px; margin-bottom: 10px; }
+.c-link p { margin: 10px 0 0; }
+.c-ask { border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px 14px; background: var(--surface-2); }
+.c-ask p { margin: 0 0 10px; }
+.c-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+.c-two > * { min-width: 0; }
+.c-forms { display: grid; gap: 18px; }
+.c-forms > * + * { border-top: 1px solid var(--line); padding-top: 16px; }
+.c-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.c-row .field { margin: 0; }
+.c-health { display: grid; grid-template-columns: minmax(170px, 240px) 1fr; gap: 4px 16px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
+.c-health:last-child { border-bottom: 0; }
+.c-health p { margin: 2px 0 0; }
+@media (max-width: 560px) { .c-health { grid-template-columns: 1fr; } }
+.c-codes { columns: 2; list-style: none; padding: 12px 14px; margin: 12px 0; background: var(--surface-2); border-radius: 8px; font-family: var(--mono); font-size: 13px; line-height: 1.9; }
+.c-qr { background: #fff; border-radius: 8px; padding: 8px; display: block; margin: 8px 0; }
+.console textarea { width: 100%; min-height: 120px; font: 12px/1.5 var(--mono); padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--ink); }
+.console fieldset { border: 0; padding: 0; margin: 0; }
+.console legend { font-weight: 600; font-size: 13px; padding: 0; margin-bottom: 6px; }
+.c-radio { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; }
+.c-radio .hint { margin-top: 1px; }

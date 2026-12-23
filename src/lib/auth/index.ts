@@ -100,3 +100,28 @@ export async function signUpAndSignIn(values: import('@/domain/signup').SignupVa
   jar.set(SESSION_COOKIE, sessionId, cookieOptions(expiresAt));
   return { ok: true };
 }
+
+/** An owner takes over a clinic prepared for them (ADR-023), and is signed straight in. */
+export async function claimAndSignIn(input: import('@/console/claims').ClaimInput): Promise<{ ok: true } | { ok: false; error?: string; fieldErrors?: Record<string, string> }> {
+  const { redeemClaim } = await import('@/console/claims');
+  const res = await redeemClaim(input);
+  if (!res.ok) return res;
+  const { sessionId, expiresAt } = await createSession(res.orgId, res.userId, 'claimed');
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, sessionId, cookieOptions(expiresAt));
+  jar.delete(BRANCH_COOKIE);
+  return { ok: true };
+}
+
+/** Open the demo clinic from a demo link (ADR-023). Replaces whatever clinic this browser was in. */
+export async function enterDemoAndSignIn(token: string): Promise<boolean> {
+  const { enterDemo } = await import('@/console/demo-links');
+  const res = await enterDemo(token);
+  if (!res) return false;
+  const jar = await cookies();
+  const old = jar.get(SESSION_COOKIE)?.value;
+  if (old) await revokeSession(old);
+  jar.set(SESSION_COOKIE, res.sessionId, cookieOptions(res.expiresAt));
+  jar.delete(BRANCH_COOKIE);
+  return true;
+}

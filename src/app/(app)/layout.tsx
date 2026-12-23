@@ -1,5 +1,6 @@
 import { requireContext } from '@/lib/auth';
 import { listBranches } from '@/services/branches';
+import { canOrgWide } from '@/domain/permissions';
 import { canAnywhere } from '@/services/context';
 import { hasAnySettings, settingsAccess } from '@/services/settings';
 import { getClinicSettings } from '@/services/clinic';
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
+  const access = ctx.access;
   const [branches, clinic, reminders] = await Promise.all([listBranches(ctx), getClinicSettings(ctx), canAnywhere(ctx, 'patient.remind') ? remindersConfigured(ctx) : Promise.resolve(false)]);
   const active = ctx.activeBranchId === 'all' ? null : branches.find((b) => b.id === ctx.activeBranchId) ?? null;
   return (
@@ -55,6 +57,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <HelpLink />
           </div>
         </header>
+        {access?.mode === 'view_only' ? (
+          <div className="trial-bar" role="status"><strong>{access.why === 'paused' ? 'This clinic is paused.' : 'The trial has ended.'}</strong> You can see everything and the owner can export it, but nothing can be added or changed. Talk to Chairside to carry on.</div>
+        ) : access?.trialDaysLeft && canOrgWide(ctx.grants, 'staff.manage') ? (
+          <div className="trial-bar">Trial: <strong>{access.trialDaysLeft} {access.trialDaysLeft === 1 ? 'day' : 'days'} left</strong>. After that you can still see and export everything.</div>
+        ) : null}
         <main id="main">{children}</main>
       </div>
     </div>

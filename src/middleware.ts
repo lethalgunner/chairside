@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { hostRule } from '@/lib/nav/hosts';
 import { loginHref, PATH_HEADER } from '@/lib/nav/safe-next';
+
+/** Pages anyone may open. Each does its own checking. */
+const PUBLIC = new Set(['/forgot', '/signup', '/claim', '/try', '/welcome', '/pricing', '/features', '/security', '/demo', '/privacy', '/terms', '/not-here', '/robots.txt', '/sitemap.xml', '/icon.svg']);
 
 /**
  * First line of defence: no session cookie, no app. This only checks the
@@ -13,11 +17,15 @@ import { loginHref, PATH_HEADER } from '@/lib/nav/safe-next';
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Chairside Admin (ADR-023) has its own sign-in: every console page and action calls requireOperator()/getOperator().
+  const rule = hostRule(req.headers.get('host'), pathname, process.env.ADMIN_HOST);
+  if (rule === 'console') return NextResponse.next();
+  if (rule === 'not_found') return NextResponse.rewrite(new URL('/not-here', req.url), { status: 404 });
+  if (rule === 'to_console') return NextResponse.redirect(new URL('/console', req.url));
   if (pathname === '/login' || pathname === '/setup' || pathname === '/api/health') return NextResponse.next();
   // Self-serve (Sprint 7): forgotten password, clinic sign-up, and public marketing pages (/welcome, /pricing).
-  if (pathname === '/forgot' || pathname === '/signup' || pathname === '/welcome' || pathname === '/pricing') {
-    return NextResponse.next();
-  }
+  // /claim and /try carry a one-time or demo link, checked by the page (ADR-023).
+  if (PUBLIC.has(pathname)) return NextResponse.next();
   if (pathname === '/' && !req.cookies.get('cs_session') && process.env.MARKETING_HOME === '1') {
     return NextResponse.rewrite(new URL('/welcome', req.url));
   }
@@ -38,6 +46,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // /help and its pictures are public and static: no session, no database, no patient data.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|help(?:/|$)).*)'],
+  // /site holds the website's pictures. /help and its pictures are public and static: no session, no database, no patient data.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|site/|help(?:/|$)).*)'],
 };
