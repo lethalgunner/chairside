@@ -1,27 +1,89 @@
 /**
- * In-app help and "What's new" (Sprint 9). Plain staff words, one short
- * answer per task with a link to the screen. Kept in code so it ships with
- * the release it describes; the support manual has the long version.
+ * The public help centre (/help): its categories, which article the "?" on
+ * each screen opens, and What's new. Articles are in src/content/help/*.md,
+ * so they ship with the release they describe.
  */
 
-export interface HelpTopic {
-  id: string;
-  title: string;
-  steps: string[];
-  href?: string;
-  linkText?: string;
+export const HELP_CATEGORIES = [
+  { id: 'start', title: 'Getting started', sub: 'First day, first password, moving over' },
+  { id: 'desk', title: 'Front desk', sub: 'Patients, appointments and the waiting room' },
+  { id: 'money', title: 'Bills and payments', sub: 'From making a bill to closing the day' },
+  { id: 'clinical', title: 'For doctors', sub: 'Plans, prescriptions and leave' },
+  { id: 'messages', title: 'WhatsApp reminders', sub: 'Sending them, and choosing what they say' },
+  { id: 'stock', title: 'Stock', sub: 'Medicines and clinic supplies' },
+  { id: 'reports', title: 'Reports and your data', sub: 'The numbers, GST papers and downloads' },
+  { id: 'settings', title: 'Settings', sub: 'For owners: team, prices, branches and more' },
+  { id: 'help', title: 'When something is wrong', sub: 'Messages explained, privacy, and what is missing' },
+] as const;
+
+/**
+ * Which article the "?" opens, by address. Longest match wins; a screen with
+ * no entry opens the help home. help.test.ts fails if a screen is missing.
+ */
+export const SCREEN_HELP: Record<string, string> = {
+  '/': 'dashboard',
+  '/appointments': 'book-appointments',
+  '/appointments/leave': 'doctor-leave',
+  '/bills/new': 'make-a-bill',
+  '/day-close': 'close-the-day',
+  '/gst': 'gst-papers',
+  '/invoices': 'make-a-bill',
+  '/invoices/[id]': 'cancel-a-bill-or-payment',
+  '/invoices/[id]/print': 'print-and-share',
+  '/messages': 'todays-messages',
+  '/patients': 'find-and-edit-patients',
+  '/patients/new': 'register-a-patient',
+  '/plans': 'treatment-plans',
+  '/prescriptions': 'prescriptions',
+  '/queue': 'waiting-room',
+  '/recalls': 'come-back-reminders',
+  '/receipts': 'cancel-a-bill-or-payment',
+  '/receipts/new': 'take-a-payment',
+  '/receivables': 'money-owed',
+  '/scorecard': 'pilot-scorecard',
+  '/settings': 'set-up-your-clinic',
+  '/settings/branches': 'branches',
+  '/settings/catalogue': 'price-list',
+  '/settings/clinic': 'clinic-settings',
+  '/settings/doctors': 'doctors-and-hours',
+  '/settings/export': 'export-your-data',
+  '/settings/import': 'bring-your-data',
+  '/settings/medicines': 'medicines-and-templates',
+  '/settings/print': 'bill-header',
+  '/settings/reminders': 'set-up-reminders',
+  '/settings/team': 'team-and-roles',
+  '/start': 'set-up-your-clinic',
+  '/stock': 'stock',
+  '/unbilled': 'done-not-billed',
+};
+
+const parts = (p: string) => p.split('/').filter(Boolean);
+
+/** The article for a screen's address, or null when none fits. */
+export function helpForPath(pathname: string): string | null {
+  const at = parts(pathname);
+  let best: { slug: string; score: number } | null = null;
+  for (const [pattern, slug] of Object.entries(SCREEN_HELP)) {
+    const pat = parts(pattern);
+    if (pat.length === 0 ? at.length > 0 : pat.length > at.length || !pat.every((s, i) => s === '[id]' || s === at[i])) continue;
+    // Longer patterns win; at the same length an exact word beats [id].
+    const score = pat.length * 10 - pat.filter((s) => s === '[id]').length;
+    if (!best || score > best.score) best = { slug, score };
+  }
+  return best?.slug ?? null;
 }
 
-export const HELP_TOPICS: HelpTopic[] = [
-  { id: 'register', title: 'Register a patient', steps: ['Press + New patient (top of the menu).', 'Mobile and name are enough; add sex and age if you know them.', 'If someone with that mobile exists, Chairside asks before adding another (families share phones).'], href: '/patients/new', linkText: 'New patient' },
-  { id: 'bill', title: 'Make a bill', steps: ['Open the patient, press New bill.', 'Type a few letters of the treatment and press Enter; add tooth, quantity or a discount (a reason is optional).', 'Press Issue bill. A bill can’t be edited once issued: cancel it and make a new one.'], href: '/patients', linkText: 'Find a patient' },
-  { id: 'payment', title: 'Take a payment', steps: ['Open the patient, press Record payment.', 'Enter the amount and how they paid. Chairside settles the oldest bill first and tells you how.', 'Paid two ways (cash and UPI)? Press “Paid more than one way” and enter each part.'] },
-  { id: 'appointments', title: 'Book, move or cancel an appointment', steps: ['From the patient: Book appointment. Or tap a free time on Appointments.', 'Move and Cancel are on each appointment. Two people can’t be booked with one doctor at the same time.', 'A doctor away? Appointments → Doctor leave blocks those days and lists bookings to move.'], href: '/appointments', linkText: 'Appointments' },
-  { id: 'reminders', title: 'Reminders and Today’s messages', steps: ['The owner sets when reminders go and what they say in Settings → Reminders (or adds the suggested set).', 'The desk opens Messages, taps Send on each one; WhatsApp opens with the message ready from the clinic’s phone.', 'If a patient replies STOP, press “Patient said STOP” on their page. No reminders go in quiet hours.'], href: '/messages', linkText: 'Today’s messages' },
-  { id: 'dayclose', title: 'Close the day', steps: ['At the end of the day open Day close.', 'Count the cash drawer and enter it; Chairside shows any difference.', 'Close. The owner can reopen a closed day if something was missed.'], href: '/day-close', linkText: 'Day close' },
-  { id: 'import', title: 'Bring your data from other software', steps: ['Export patients (and coming appointments) to Excel or CSV in your old software.', 'Settings → Bring your data: paste or pick the file, press Check, look over the rows, press Import.', 'Patients first, then appointments: appointments find patients by mobile.', 'Import when the desk is quiet (before opening or after closing): a large import pauses new registrations at that branch for a few seconds.'], href: '/settings/import', linkText: 'Bring your data' },
-  { id: 'signin', title: 'Can’t sign in', steps: ['Use “Forgot password?” on the sign-in page if it’s there.', 'Otherwise ask the owner: Settings → Team → New link, and open the link to choose a new password.', 'Chairside never asks for your password by phone or WhatsApp.'] },
-];
+/** Old in-page links (/help#reminders) from before the help centre, so saved links still land. */
+export const OLD_HELP_ANCHORS: Record<string, string> = {
+  register: 'register-a-patient',
+  bill: 'make-a-bill',
+  payment: 'take-a-payment',
+  appointments: 'book-appointments',
+  reminders: 'todays-messages',
+  dayclose: 'close-the-day',
+  import: 'bring-your-data',
+  signin: 'sign-in',
+};
 
 export interface ReleaseNote {
   id: string;
@@ -31,6 +93,14 @@ export interface ReleaseNote {
 
 /** Newest first. */
 export const WHATS_NEW: ReleaseNote[] = [
+  {
+    id: '2026-12-help',
+    date: '2026-12-23',
+    items: [
+      'A full help centre: search it, or press ? at the top of any screen for help with that screen.',
+      'If Chairside is updated while a page is open, it now asks you to reload instead of blaming the internet.',
+    ],
+  },
   {
     id: '2026-11-s9',
     date: '2026-11-10',

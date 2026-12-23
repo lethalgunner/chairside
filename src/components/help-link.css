@@ -1,0 +1,34 @@
+/* The "?" in the top bar. Its own file so it ships apart from globals.css. */
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.help-q {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  color: var(--jade);
+  font-weight: 700;
+  font-size: 15px;
+}
+.help-q:hover {
+  background: var(--jade-soft);
+  border-color: var(--jade);
+}
+@media (max-width: 860px) {
+  .topbar-end {
+    width: 100%;
+  }
+  .topbar .topbar-end > .global-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .topbar .topbar-end > .help-q {
+    margin-left: auto;
+  }
+}

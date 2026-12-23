@@ -51,6 +51,10 @@ Local Postgres 16 is enough; set `PW_CHROMIUM` to a Chromium binary if Playwrigh
 - Record any decision that would confuse someone later as a new ADR in `docs/DECISIONS.md`.
 - Update `docs/QA-REPORT.md` at the end of each milestone (template in the build plan).
 
+- **Help ships with the feature (ADR-022).** Changed a screen? Update its article in `src/content/help/`, run
+  `npm run help:build`, add a line to `WHATS_NEW`. Bold = exact on-screen words, checked by `help.test.ts`.
+  Help is public: nothing internal, no real clinic or patient.
+
 ## Stop and ask KS (do not guess) when
 - A change would alter a convention above, a GST treatment or rate, pricing/entitlements, or an accepted ADR.
 - You need a secret, a paid account or an external setup: Supabase project, SMTP provider, hosting, Sentry, domain.

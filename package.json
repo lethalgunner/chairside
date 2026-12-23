@@ -16,7 +16,9 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
     "user:add": "tsx scripts/add-user.ts",
-    "vercel-build": "tsx scripts/migrate.ts && next build"
+    "vercel-build": "tsx scripts/migrate.ts && next build",
+    "help:shots": "playwright test --config playwright.help.config.ts && python3 scripts/help-shots-convert.py && npm run help:build",
+    "help:build": "tsx scripts/help-build.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

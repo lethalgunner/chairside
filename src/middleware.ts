@@ -33,5 +33,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // /help and its pictures are public and static: no session, no database, no patient data.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|help(?:/|$)).*)'],
 };

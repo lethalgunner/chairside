@@ -6,6 +6,7 @@ import { getClinicSettings } from '@/services/clinic';
 import { remindersConfigured } from '@/services/messages';
 import Sidebar from '@/components/Sidebar';
 import GlobalSearch from '@/components/GlobalSearch';
+import HelpLink from '@/components/HelpLink';
 import { RENDER_KEY_ID } from '@/lib/nav/after-action';
 
 export const dynamic = 'force-dynamic';
@@ -49,7 +50,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span>Viewing <strong>all branches</strong> · pick a branch in the branch menu to bill or take payments</span>
             )}
           </div>
-          {canAnywhere(ctx, 'patient.view') ? <GlobalSearch /> : null}
+          <div className="topbar-end">
+            {canAnywhere(ctx, 'patient.view') ? <GlobalSearch /> : null}
+            <HelpLink />
+          </div>
         </header>
         <main id="main">{children}</main>
       </div>

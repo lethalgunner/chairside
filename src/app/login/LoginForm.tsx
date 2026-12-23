@@ -31,6 +31,9 @@ export default function LoginForm({ next = '/' }: { next?: string }) {
       <button className="primary" type="submit" disabled={pending}>
         {pending ? 'Signing in…' : 'Sign in'}
       </button>
+      <p className="small">
+        <a className="link" href="/help/sign-in">Can’t sign in?</a>
+      </p>
     </form>
   );
 }

@@ -1,0 +1,92 @@
+/* Help centre. Scoped under .help and kept out of globals.css. */
+.help { min-height: 100vh; font-size: 16px; line-height: 1.6; }
+.help-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px clamp(16px, 4vw, 40px); background: var(--surface); border-bottom: 1px solid var(--line); }
+.help-top .brand { padding: 0; min-height: 32px; }
+.help .link { text-underline-offset: 3px; }
+.help > main { max-width: 1120px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 72px; }
+.help .small { font-size: 14px; }
+.help h1, .help h2 { letter-spacing: -0.015em; text-wrap: balance; }
+
+.help-hero { max-width: 680px; margin: 20px 0 44px; }
+.help-hero h1 { font-size: 34px; margin: 0; }
+.help-hero > p { margin: 4px 0 18px; color: var(--ink-2); }
+.help-start { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; }
+.help-start a { display: block; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 14px; background: var(--surface); }
+.help-start a:hover { border-color: var(--jade); color: var(--jade); }
+
+.help-search { position: relative; }
+.help-search input { width: 100%; min-height: 48px; padding: 10px 14px; font-size: 16px; }
+.help-none { margin: 8px 2px 0; color: var(--ink-2); font-size: 14px; }
+.help-hits { position: absolute; z-index: 5; inset: calc(100% + 6px) 0 auto; list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 16px 40px -16px rgba(19, 29, 26, 0.4); max-height: 60vh; overflow: auto; }
+.help-hits a { display: block; padding: 8px 10px; border-radius: 6px; }
+.help-hits a > * { display: block; }
+.help-hits a:hover, .help-hits a:focus-visible { background: var(--jade-soft); }
+
+.help-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 36px 40px; margin-bottom: 48px; }
+.help-cats h2 { font-size: 18px; margin: 0; }
+.help-cats p { margin: 0 0 8px; }
+.help-cats ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.help-cats li a { display: block; padding: 7px 0; font-size: 15px; }
+#whats-new .release h3 { font-size: 14px; margin: 12px 0 4px; }
+
+.help-cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 48px; align-items: start; }
+.help-nav { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; font-size: 14px; }
+.help-nav summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.help-nav ul { list-style: none; margin: 0 0 8px; padding: 0 0 0 14px; }
+.help-nav li a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink-2); }
+.help-nav li a:hover { background: var(--surface-2); }
+.help-nav li a[aria-current] { background: var(--jade-soft); color: var(--jade); font-weight: 600; }
+
+.help-article { max-width: 700px; }
+.help-article h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+.help-article .help-crumb { font-size: 14px; margin: 22px 0 10px; color: var(--ink-3); }
+.help-article .help-lead { font-size: 18px; color: var(--ink-2); margin: 0 0 14px; }
+.help-article .help-who { font-size: 14px; margin: 0 0 24px; color: var(--ink-2); }
+.help-who span { font-weight: 600; }
+.help-article h2 { font-size: 21px; margin: 36px 0 8px; scroll-margin-top: 16px; }
+.help-article p { margin: 0 0 14px; }
+.help-article ol, .help-article ul { margin: 0 0 16px; padding-left: 24px; }
+.help-article li { margin-bottom: 7px; padding-left: 4px; }
+.help-article .ui-word { font-weight: 650; }
+.help-article code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2); border-radius: 4px; padding: 2px 5px; overflow-wrap: anywhere; }
+.help-toc { margin: 0 0 24px; padding: 12px 16px; background: var(--surface-2); border-radius: 8px; font-size: 14px; }
+.help-toc ul { columns: 2; column-gap: 28px; list-style: none; margin: 0; padding: 0; }
+.help-toc li { padding: 0; margin: 0 0 4px; break-inside: avoid; }
+.help-toc a { display: inline-block; min-height: 24px; }
+.help-tip, .help-warn { padding: 12px 16px; border-radius: 8px; margin: 0 0 18px; }
+.help-tip { background: var(--jade-soft); }
+.help-warn { background: var(--rust-soft); }
+.help-article figure { margin: 8px 0 22px; }
+.help-article img { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: 8px; }
+.help-article figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
+.help-article .tablewrap { margin: 0 0 18px; }
+.help-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.help-table th, .help-table td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); white-space: normal; }
+.help-table td:first-child { width: 42%; }
+.role-table { border-collapse: collapse; font-size: 14px; }
+.role-table tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.role-table th, .role-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+.role-table th:first-child { text-align: left; font-weight: 500; padding-left: 0; min-width: 200px; }
+.role-table td { color: var(--jade); font-weight: 700; }
+.help-article footer { margin-top: 48px; padding-top: 8px; border-top: 1px solid var(--line); }
+.help-article footer h2 { font-size: 16px; margin-top: 20px; }
+
+@media (max-width: 860px) {
+  .help-cols { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .help-nav { position: static; max-height: none; order: 2; border-top: 1px solid var(--line); padding-top: 16px; }
+  .help-nav li a { padding: 8px 10px; }
+  .help-hero h1 { font-size: 28px; }
+  .help-article h1 { font-size: 26px; }
+  .help-hero { margin-top: 4px; }
+}
+@media (max-width: 600px) {
+  .help-toc ul { columns: 1; }
+  .help-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .help-table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .help-table td, .help-table td:first-child { display: block; width: auto; padding: 0 0 3px; border: 0; }
+}
+@media print {
+  .help-top, .help-nav, .help-search, .help-crumb, .help-toc { display: none; }
+  .help-article .help-crumb { display: none; }
+  .help-cols { display: block; }
+}

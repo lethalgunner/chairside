@@ -546,3 +546,23 @@ exempt-only bill (bill of supply, CGST Rule 49) is for the CA, before the real b
 
 **Discount reason is optional** (KS, 23 Dec). It was required (BIL-02) and stopped the desk issuing a bill.
 Limits per role (Sprint 8) still apply, and the bill still records the amount and who issued it.
+
+## ADR-022 — Public help centre, compiled into the code (LET-185, 23 Dec 2026)
+
+**Why.** The Product Manual lived outside the code and fell three releases behind. **What.** `/help` is
+public (KS, 23 Dec): 40 articles in `src/content/help/*.md`, search in the browser, a "?" on every screen
+(`SCREEN_HELP` in `src/domain/help.ts`), "What's new". It replaces the Product Manual.
+
+**Public means:** `src/middleware.ts` skips `/help` in its matcher; the pages import no service, read no
+session and no database. `help.test.ts` refuses internal names and phone numbers. Pictures come only from
+the invented demo clinic (`npm run help:shots`). Still `noindex`, like the rest of the site.
+
+**Articles are compiled** (`npm run help:build` → `src/lib/help/articles.generated.ts`), not read from disk.
+Nearly every save calls `revalidatePath('/', 'layout')`, which also clears the help pages; the next visit
+rebuilds them on the server, where the `.md` files don't exist. The first version read files and returned
+404 after any save. `19-help.spec.ts` covers it.
+
+**Staying true.** In an article, **bold means words exactly as on screen**. `help.test.ts` checks each one
+against the source, so renaming a button fails the build until its article is updated. A new screen without
+a `SCREEN_HELP` entry fails too. "Who can do this" and the role table come from `permissions.ts`.
+The test proves the words exist, not that the steps are right: read the steps on the screen.
