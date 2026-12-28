@@ -6,10 +6,10 @@
  */
 export const SITE = {
   name: 'Chairside',
-  /** Fill in before the first clinic outside the family. Shown on /privacy and /terms when set. */
-  legalName: null as string | null,
-  contactEmail: null as string | null,
-  updated: '23 December 2026',
+  /** Given by KS, 28 Dec 2026. Shown on /privacy and /terms. */
+  legalName: 'LethalGunners' as string | null,
+  contactEmail: 'gunforgunners@gmail.com' as string | null,
+  updated: '28 December 2026',
   pricePerBranchYear: 10_000,
   whatsappPricePerBranchYear: 24_000,
   trialDays: 14,

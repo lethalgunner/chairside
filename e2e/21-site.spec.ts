@@ -56,3 +56,11 @@ test('the app’s own front door hasn’t moved', async ({ page, request }) => {
   await expect(page).toHaveURL(/\/login/);
   expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
 });
+
+test('terms and privacy say who runs Chairside and how to write to them', async ({ page }) => {
+  await page.goto('/terms');
+  await expect(page.getByText('“We” means LethalGunners.')).toBeVisible();
+  await page.goto('/privacy');
+  await expect(page.getByText('Chairside is run by LethalGunners.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'gunforgunners@gmail.com' })).toHaveAttribute('href', 'mailto:gunforgunners@gmail.com');
+});
