@@ -35,7 +35,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHead
-        eyebrow={`${documentTitle(inv.gstRegistered, t.exemptPaise, t.taxablePaise)} · TEST SERIES, not for the patient · ${inv.branchName}`}
+        eyebrow={`${documentTitle(inv.gstRegistered, t.exemptPaise, t.taxablePaise)}${inv.testSeries ? ' · TEST SERIES, not for the patient' : ''} · ${inv.branchName}`}
         title={inv.number}
         sub={`${displayDate(inv.issuedOn)} · ${inv.patientName}${inv.doctorName ? ` · ${inv.doctorName}` : ''}`}
         right={

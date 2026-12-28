@@ -20,6 +20,7 @@ test('owner sets a UPI ID; a Kanpur bill shows a scan-to-pay QR, the amount in w
 
   // T31: Settings → Branches. A bad ID is refused in plain words, a good one saves.
   await page.goto('/settings/branches');
+  await page.getByRole('link', { name: 'Edit Demo Kanpur' }).click();
   const form = page.getByRole('form', { name: 'Demo Kanpur details' });
   await form.getByLabel('UPI ID for scan-to-pay').fill('demokanpur');
   await form.getByLabel('Name patients see when paying').fill('Demo Dental Kanpur');
@@ -27,8 +28,8 @@ test('owner sets a UPI ID; a Kanpur bill shows a scan-to-pay QR, the amount in w
   await expect(form.getByText('A UPI ID looks like clinicname@okhdfcbank.')).toBeVisible();
   await form.getByLabel('UPI ID for scan-to-pay').fill('DemoKanpur@OKICICI');
   await form.getByRole('button', { name: 'Save Demo Kanpur' }).click();
-  await expect(form.getByRole('status')).toContainText('Demo Kanpur saved.', { timeout: 15_000 });
-  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'Demo Kanpur saved.' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('link', { name: 'Edit Demo Kanpur' }).click();
   await expect(page.getByRole('form', { name: 'Demo Kanpur details' }).getByLabel('UPI ID for scan-to-pay')).toHaveValue('demokanpur@okicici');
 
   // A ₹500 consultation at Kanpur.

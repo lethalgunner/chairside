@@ -42,7 +42,7 @@ test('team: owner invites a front desk user, the link sets a password, deactivat
   await expect(p2.getByRole('navigation').getByRole('link', { name: 'Settings' })).toHaveCount(0);
 
   await page.reload();
-  await expect(row).toContainText('Set up');
+  await expect(row).toContainText('Can sign in');
   await page.getByRole('button', { name: 'Deactivate Kavya (desk)' }).click();
   await expect(row).toContainText('Deactivated');
   await p2.reload();
@@ -58,7 +58,7 @@ test('price list: owner adds an item, the bill builder offers it, deactivating h
   await page.locator('#branch-select').selectOption({ label: 'Demo Pune' });
   await expect(page.locator('.branch-banner')).toContainText('Demo Pune');
   await page.goto('/settings/catalogue');
-  await expect(page.getByText('GST rates are not yet confirmed by a CA. Issued bills keep the rate they were issued with.')).toBeVisible();
+  await expect(page.getByText('Check GST rates with your CA: Chairside fills in a usual one, and you decide. Bills already issued keep their rate.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Add item' }).click();
   await page.getByLabel('Code').fill('ngd');
@@ -105,6 +105,7 @@ test('price list: owner adds an item, the bill builder offers it, deactivating h
 test('branches: owner marks Demo Kanpur GST registered with a valid GSTIN', async ({ page }) => {
   await login(page, 'owner');
   await page.goto('/settings/branches');
+  await page.getByRole('link', { name: 'Edit Demo Kanpur' }).click();
   const form = page.getByRole('form', { name: 'Demo Kanpur details' });
   await expect(form).toContainText('DKN');
   await expect(form.getByLabel('Branch name')).toHaveValue('Demo Kanpur');
@@ -116,8 +117,9 @@ test('branches: owner marks Demo Kanpur GST registered with a valid GSTIN', asyn
 
   await form.getByLabel(/^GSTIN/).fill('09abcde1234f1z5');
   await form.getByRole('button', { name: 'Save Demo Kanpur' }).click();
-  await expect(form.getByRole('status')).toContainText('Demo Kanpur saved.');
-  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'Demo Kanpur saved.' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Branches' })).toContainText('Registered · 09ABCDE1234F1Z5');
+  await page.getByRole('link', { name: 'Edit Demo Kanpur' }).click();
   await expect(form.getByLabel(/^GSTIN/)).toHaveValue('09ABCDE1234F1Z5');
 
   await page.locator('#branch-select').selectOption({ label: 'Demo Kanpur' });

@@ -23,7 +23,7 @@ export default function NewBranchForm({ states }: { states: string[] }) {
 
   if (!open) {
     return (
-      <div className="actions">
+      <div className="actions top">
         {added ? (
           <div className="callout good" role="status">
             {added} added. Next: set doctors&apos; hours there in <Link className="link" href="/settings/doctors">Settings → Doctors</Link>, and give staff access on <Link className="link" href="/settings/team">Team</Link>.

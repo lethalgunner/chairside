@@ -271,7 +271,7 @@ describe('website requests', () => {
 });
 
 describe('health', () => {
-  const facts = { dbMs: 20, dbBytes: 30e6, bypassesIsolation: false, backup: { ok: true, at: new Date('2026-12-23T00:00:00Z'), detail: null }, failedSignIns24h: 0, email: true, signup: false, testSeries: true, version: 'abc' };
+  const facts = { dbMs: 20, dbBytes: 30e6, bypassesIsolation: false, backup: { ok: true, at: new Date('2026-12-23T00:00:00Z'), detail: null }, failedSignIns24h: 0, email: true, signup: false, realBillClinics: 0, version: 'abc' };
   const state = (over: object, k: string) => healthItems({ ...facts, ...over }, new Date('2026-12-23T10:00:00Z')).find((i) => i.key === k)!.state;
   it('is only green when it is true', () => {
     expect(state({}, 'backup')).toBe('good');

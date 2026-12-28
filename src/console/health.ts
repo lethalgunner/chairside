@@ -1,9 +1,9 @@
-import { count, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { loginFailures, systemChecks } from '@/db/schema';
+import { loginFailures, organisations, systemChecks } from '@/db/schema';
 import { signupEnabled } from '@/domain/signup';
 import { emailConfigured } from '@/lib/email';
-import { testSeriesEnabled, toInt } from '@/services/util';
+import { toInt } from '@/services/util';
 
 export type HealthState = 'good' | 'attention' | 'off';
 export interface HealthItem {
@@ -27,7 +27,8 @@ export interface HealthFacts {
   failedSignIns24h: number;
   email: boolean;
   signup: boolean;
-  testSeries: boolean;
+  /** Clinics whose owner has switched to real bills (ADR-024). */
+  realBillClinics: number;
   version: string | null;
 }
 
@@ -53,7 +54,7 @@ export function healthItems(f: HealthFacts, now: Date): HealthItem[] {
     { key: 'space', label: 'Database size', state: pct < 70 ? 'good' : 'attention', value: `${(f.dbBytes / 1048576).toFixed(0)} MB, ${pct}% of the free plan`, ...(pct < 70 ? {} : { note: 'Move to a paid Supabase plan before this reaches 100%.' }) },
     { key: 'failures', label: 'Failed sign-ins, last 24 hours', state: f.failedSignIns24h < 50 ? 'good' : 'attention', value: String(f.failedSignIns24h), ...(f.failedSignIns24h < 50 ? {} : { note: 'Unusually many. Five wrong tries already lock an email for 15 minutes.' }) },
     { key: 'email', label: 'Password emails', state: f.email ? 'good' : 'off', value: f.email ? 'On' : 'Off', ...(f.email ? {} : { note: 'Until an email service is set up, forgotten passwords need a link from the owner or from People here.' }) },
-    { key: 'bills', label: 'Bill numbers', state: 'off', value: f.testSeries ? 'Test series, for every clinic' : 'Real series, for every clinic', note: f.testSeries ? 'Real bills need your CA’s sign-off first.' : undefined },
+    { key: 'bills', label: 'Bill numbers', state: 'off', value: f.realBillClinics === 0 ? 'Every clinic is on test bills' : `${f.realBillClinics} ${f.realBillClinics === 1 ? 'clinic is' : 'clinics are'} on real bills`, note: 'Each owner switches in Settings → Real bills. Clinics registered for GST can’t until your CA signs off.' },
     { key: 'signup', label: 'Public sign-up', state: 'off', value: f.signup ? 'Open' : 'Closed', note: f.signup ? undefined : 'Only you can add a clinic.' },
     { key: 'version', label: 'Running version', state: 'off', value: f.version ?? 'Local build' },
   ];
@@ -64,12 +65,13 @@ export async function getHealth(now = new Date()): Promise<HealthItem[]> {
   const t = Date.now();
   await db.execute(sql`select 1`);
   const dbMs = Date.now() - t;
-  const [size, iso, backup, fails] = await Promise.all([
+  const [size, iso, backup, fails, real] = await Promise.all([
     db.execute(sql`select pg_database_size(current_database()) as n`),
     // Superuser, BYPASSRLS, or owning the tables without FORCE all skip the policies.
     db.execute(sql`select (r.rolsuper or r.rolbypassrls or pg_has_role(current_user, c.relowner, 'usage')) as b from pg_roles r, pg_class c where r.rolname = current_user and c.oid = 'public.patients'::regclass`),
     db.select().from(systemChecks).where(eq(systemChecks.kind, 'backup')).orderBy(desc(systemChecks.at)).limit(1),
     db.select({ n: count() }).from(loginFailures).where(gt(loginFailures.occurredAt, new Date(now.getTime() - 86_400_000))),
+    db.select({ n: count() }).from(organisations).where(and(isNotNull(organisations.realBillsFrom), eq(organisations.isDemo, false))),
   ]);
   const b = backup[0];
   return healthItems(
@@ -81,7 +83,7 @@ export async function getHealth(now = new Date()): Promise<HealthItem[]> {
       failedSignIns24h: fails[0]?.n ?? 0,
       email: emailConfigured(),
       signup: signupEnabled(),
-      testSeries: testSeriesEnabled(),
+      realBillClinics: real[0]?.n ?? 0,
       version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
     },
     now,

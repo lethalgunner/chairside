@@ -290,3 +290,19 @@ None open from this pass. All 96 screen checks in the sweep came back clean: no 
 - Anything on the live site: not deployed yet. In particular the demo build time on Vercel (local: about 5 seconds; the page allows 60).
 - The backup reporting step inside GitHub Actions (its SQL was run locally).
 - Legal text (terms, privacy) and GST rates in the starter list: a lawyer and a CA.
+
+## The basics: workspace ID, real bills, plan, activity, settings as lists (ADR-024) — 28 Dec 2026
+From KS's feedback and the UX audit of all 39 clinic screens (computer and phone).
+
+| Suite (final tree, all executed) | Tests | Pass |
+|---|---|---|
+| `npx vitest run` | 590 | 590 |
+| `npm run test:db` | 272 | 272 |
+| `npm run test:e2e` | 127 | 127 |
+| typecheck / `next build` / `npm audit --omit=dev` | — | clean / clean / 0 |
+
+**Older specs changed on purpose** (the screens changed): `04`, `11`, `14` press Edit before editing a branch or bill header; `04` new wording for the GST note and "Can sign in"; `10-phone` opens the menu before measuring its links. Nothing else in them moved.
+
+**Upgrade rehearsal.** A database from the previous release with a bill in it takes 0022 and 0023: the bill is unchanged, stays a test bill, and the clinic gets an ID. The previous release then issues the next test number on the upgraded database, so the minutes between migrate and deploy are safe.
+
+**Not verified:** the live site (not deployed yet); a CA's view of the real bill layout.

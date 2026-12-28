@@ -14,7 +14,7 @@ Search this page for a few words from your message (Ctrl+F, or ⌘F on a Mac).
 |---|---|
 | **Chairside was just updated. Reload the page, then try again. Nothing was saved.** | Press **Reload the page** and enter it again |
 | **Not sent: check the internet and press again. Nothing was saved.** | Check the internet, then press the button again. It's safe: you won't get two |
-| **Something went wrong and nothing was saved. Try again, or tell KS if it repeats.** | Try once more. If it repeats, tell the owner what you were doing |
+| **Something went wrong and nothing was saved. Try again. If it keeps happening, contact Chairside (Settings → Plan).** | Try once more. If it repeats, tell the owner what you were doing |
 | **This page didn't load** | Press **Try again**. Bills and payments already saved are safe |
 | **You were signed out. Nothing was saved.** | Sign in and enter the form again |
 | **Too many attempts. Try again in 15 minutes.** | Wait 15 minutes |

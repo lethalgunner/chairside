@@ -118,7 +118,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         <StatusPill status={r.dayStatus} />
                         {(streaks.get(r.branchId) ?? 0) >= 2 ? (
                           <span className="streak">
-                            Closed {(streaks.get(r.branchId) ?? 0) > STREAK_WINDOW_DAYS ? `${STREAK_WINDOW_DAYS}+` : streaks.get(r.branchId)} days in a row
+                            Last {(streaks.get(r.branchId) ?? 0) > STREAK_WINDOW_DAYS ? `${STREAK_WINDOW_DAYS}+` : streaks.get(r.branchId)} days all closed
                           </span>
                         ) : null}
                       </td>

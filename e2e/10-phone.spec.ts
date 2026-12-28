@@ -27,6 +27,7 @@ async function checkScreens(page: Page, who: string) {
     expect(overflow, `${label}: sideways scroll`).toBeLessThanOrEqual(1);
 
     // Every nav item is inside the viewport: none hidden behind a scroll row.
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
     const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
     const n = await links.count();
     expect(n, `${label}: nav links`).toBeGreaterThan(2);

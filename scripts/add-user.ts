@@ -22,7 +22,8 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { and, eq } from 'drizzle-orm';
 import { closeDb, getDb } from '../src/db/client';
-import { branches, organisations, users } from '../src/db/schema';
+import { findOrg } from '../src/services/find-org';
+import { branches, users } from '../src/db/schema';
 import { checkStaffGrant, normaliseEmail, type StaffGrant } from '../src/domain/staff';
 import { createInvite } from '../src/lib/auth/invite';
 import { hashPassword, MIN_PASSWORD_LENGTH } from '../src/lib/auth/password';
@@ -48,8 +49,8 @@ async function main() {
   }
 
   const db = getDb();
-  const [org] = await db.select().from(organisations).where(eq(organisations.name, orgName)).limit(1);
-  if (!org) throw new Error(`No org named "${orgName}". Run the seed first.`);
+  const org = await findOrg(db, orgName);
+  if (!org) throw new Error(`No clinic "${orgName}". Use its workspace ID (Settings → Plan) or exact name.`);
   let branchId: string | null = null;
   if (branchCode) {
     const [b] = await db.select().from(branches).where(and(eq(branches.orgId, org.id), eq(branches.code, branchCode))).limit(1);

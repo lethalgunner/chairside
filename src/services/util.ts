@@ -25,11 +25,6 @@ export function isUniqueViolation(err: unknown, constraint?: string): boolean {
   return code === '23505' && (!constraint || name === constraint);
 }
 
-/** Pilot 0 documents carry the 'T' test series unless explicitly turned off (ADR-012). */
-export function testSeriesEnabled(): boolean {
-  return process.env.CHAIRSIDE_TEST_SERIES !== '0';
-}
-
 export function isUuid(v: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 }

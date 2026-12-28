@@ -14,7 +14,6 @@ import { computeInvoice, type TaxCategory } from '@/domain/tax';
 import { hashPassword } from '@/lib/auth/password';
 import { UserFacingError } from '@/services/context';
 import { SUGGESTED_RULES, SUGGESTED_TEMPLATES, todaysMessages } from '@/services/messages';
-import { testSeriesEnabled } from '@/services/util';
 import {
   DEMO_ALLERGIES, DEMO_CASH_OUT, DEMO_CLINIC_NAME, DEMO_HOURS, DEMO_PRICES, DEMO_REFERRALS, DEMO_RX, DEMO_STAFF, DEMO_STOCK,
   FIRST_F, FIRST_M, JOURNEYS, seeded, SURNAMES, type DemoStaff, type DoctorKey, type Journey, type Step, type Work,
@@ -250,7 +249,7 @@ export function demoRows(orgId: string, now: Date, passwordHash: string) {
     const cur = series.get(key) ?? { b, fy, type, n: 0 };
     cur.n += 1;
     series.set(key, cur);
-    return { financialYear: fy, number: formatDocumentNumber({ branchCode: b, documentType: type, fyShort: financialYearShort(day), sequence: cur.n, testSeries: testSeriesEnabled() }) };
+    return { financialYear: fy, number: formatDocumentNumber({ branchCode: b, documentType: type, fyShort: financialYearShort(day), sequence: cur.n, testSeries: true }) };
   }
   const estimateNo: Record<B, number> = { BAN: 0, KOT: 0 };
   const rxNo: Record<B, number> = { BAN: 0, KOT: 0 };

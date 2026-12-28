@@ -6,7 +6,7 @@ import { Empty, PageHead } from '@/components/ui';
 const STEPS: Record<SetupStep['key'], { title: string; how: string; href: string; cta: string; optional?: boolean }> = {
   prices: { title: 'Add your treatments and prices', how: 'Paste them from Excel, or add them one by one. GST treatment per item: check with your CA.', href: '/settings/catalogue', cta: 'Open price list' },
   doctors: { title: 'Set up your doctors', how: 'Who treats patients, their registration numbers, and the days and hours they work.', href: '/settings/doctors', cta: 'Open doctors' },
-  header: { title: 'Bill header and UPI', how: 'Your logo, address and footer on bills; your UPI ID for scan-to-pay.', href: '/settings/print', cta: 'Open bill header', optional: true },
+  header: { title: 'Check your bill header', how: 'Your logo, address and footer, as patients see them. Your UPI ID for scan-to-pay is under Settings → Branches.', href: '/settings/print', cta: 'Open bill header', optional: true },
   team: { title: 'Invite your front desk', how: 'Each person gets their own sign-in, so the records show who did what.', href: '/settings/team', cta: 'Open team', optional: true },
   patient: { title: 'Register your first patient', how: 'Mobile, name, sex and age. Moving from other software? Settings → Bring your data imports all your patients and coming appointments at once.', href: '/patients/new', cta: 'New patient' },
   bill: { title: 'Make your first bill', how: 'From the patient’s page: New bill.', href: '/patients', cta: 'Find a patient' },

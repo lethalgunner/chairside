@@ -10,6 +10,8 @@ import { ForbiddenError, type TenantContext } from './context';
 /** Clinic-wide settings (Sprint 7, self-serve). */
 export interface ClinicSettings {
   name: string;
+  /** Six digits; show with showWorkspaceId() (ADR-024). */
+  workspaceCode: string;
   parallelRun: boolean;
   /** Come-back gaps that pre-fill the date (Sprint 8). */
   recallDays: Record<RecallKind, number>;
@@ -17,12 +19,12 @@ export interface ClinicSettings {
 
 export async function getClinicSettings(ctx: TenantContext): Promise<ClinicSettings> {
   const [o] = await getDb()
-    .select({ name: organisations.name, parallelRun: organisations.parallelRun, checkup: organisations.recallCheckupDays, cleaning: organisations.recallCleaningDays, cont: organisations.recallContinueDays, review: organisations.recallReviewDays })
+    .select({ name: organisations.name, code: organisations.workspaceCode, parallelRun: organisations.parallelRun, checkup: organisations.recallCheckupDays, cleaning: organisations.recallCleaningDays, cont: organisations.recallContinueDays, review: organisations.recallReviewDays })
     .from(organisations)
     .where(eq(organisations.id, ctx.orgId))
     .limit(1);
   if (!o) throw new ForbiddenError();
-  return { name: o.name, parallelRun: o.parallelRun, recallDays: { checkup: o.checkup, cleaning: o.cleaning, continue: o.cont, review: o.review } };
+  return { name: o.name, workspaceCode: o.code ?? '', parallelRun: o.parallelRun, recallDays: { checkup: o.checkup, cleaning: o.cleaning, continue: o.cont, review: o.review } };
 }
 
 export type SaveClinicResult = { ok: true } | { ok: false; fieldErrors: FieldErrors };

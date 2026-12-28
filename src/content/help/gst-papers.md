@@ -9,7 +9,7 @@ related: price-list, export-your-data, branches
 ---
 Open **GST working papers**, pick a **Month** and press **Show**. For each branch you see exempt and taxable supplies, CGST, SGST and IGST, and totals by HSN/SAC code.
 
->! These papers are marked "TEST, not for filing". A CA hasn't yet confirmed how Chairside treats each kind of item. Don't file from them.
+>! These are working papers, not for filing. Your CA should check how each kind of item is treated. Don't file from them.
 
 ## Where the numbers come from
 Each bill line keeps the tax rate it was issued with. Changing a price, a rate or a branch's GST status never changes a bill already issued.

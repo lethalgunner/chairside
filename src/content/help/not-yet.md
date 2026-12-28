@@ -12,7 +12,7 @@ related: running-alongside, take-a-payment, bring-your-data
 | Refunds | Return the money and keep a note outside Chairside. Ask your owner before cancelling anything |
 | Moving a payment to another bill or patient | The owner cancels it and the desk records it again |
 | Money owed from your old software | Collect it in the old software for now |
-| Official tax invoices | Bills are marked as test bills. Give patients the bill from your old software |
+| Real bills with GST | If your clinic is registered for GST, talk to Chairside before switching to [real bills](real-bills) |
 | Sending WhatsApp messages without anyone pressing send | The desk sends them from **Messages** |
 | Booking by patients themselves | Take bookings at the desk or by phone |
 | Tooth charts, X-rays and clinical notes | Keep these where you do today |

@@ -602,3 +602,33 @@ today; anything else sits under "not yet" or "planned". Closed to search engines
 **Not built, on purpose.** Switching a clinic from test bills to real ones (needs the CA; ADR-012), taking
 payment for Chairside, and signing in as a clinic. **Before clinics outside the family:** RLS step 2
 (LET-152) and a nightly backup that works. ⚖️ Terms and privacy text are drafts for a lawyer.
+
+## ADR-024 — Workspaces: an ID, real bills per clinic, and a sandbox beside live (KS, 28 Dec 2026)
+
+**Why.** The live clinic was still printing "TEST BILL" two weeks after go-live, because test bills were one
+setting for the whole deployment (ADR-012). KS asked for a workspace ID and for every workspace to have a
+place to practise. These are one idea: a **workspace** is the clinic; it has a **live** side and a **sandbox**
+side; test bills belong in the sandbox.
+
+**Workspace ID.** Six digits shown as `CS-482-716`: five random, the last a Damm check digit, so any one wrong
+digit or swapped pair is caught. Digits survive a phone call in any language; random, because 1, 2, 3 would tell
+each clinic how many we have; `CS-` isn't stored, so a new product name changes nothing. The database makes it
+(a column default) and a trigger refuses to change it. **It names a clinic; it never proves who is asking**, and
+nothing may be unlocked with it. Rows still join on the uuid. `seed` and `invite` accept it, and refuse a name
+that fits two clinics.
+
+**Real bills** (amends ADR-012; `CHAIRSIDE_TEST_SERIES` is gone). The owner switches in Settings → Real bills
+after two ticks: we bill only here, and our CA has seen a printed bill. Each bill and payment stores whether it
+is a test, so old ones say so for ever. Real numbers are counted apart (`real_last_number`) and start at 1. It
+can be undone until the first real document. Bills and payments now keep the patient's name as written that day,
+which ADR-015 required first. ⚖️ Refused for a clinic with a GST-registered branch, and a clinic on real bills
+can't register a branch for GST by itself: GST rates and layout still need a CA.
+
+**Sandbox: agreed design, not built yet.** The columns exist (`sandbox_of`, `live_user_id`, `sessions.env`); no
+code uses them. It is a second `organisations` row, not a flag on every table: everything is already kept apart
+by `org_id`, so no query can mix the two by forgetting a filter. Signing in always starts live. It copies set-up,
+never patients. It needs an unmistakable look, a guard for a second tab left on the other side, messages that
+can't reach a real patient, and no UPI ID. The database already refuses real bills in one.
+
+**UX basics (audit, 28 Dec).** Saved things are shown as a list; Edit opens one and saving returns to the list.
+A list that shows part of something says how much there is. No internal names or pilot words on a clinic's screen.

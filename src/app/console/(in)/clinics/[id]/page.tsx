@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { showWorkspaceId } from '@/domain/workspace';
 import { notFound, redirect } from 'next/navigation';
 import { requireOperator } from '@/console/session';
 import { getClinic } from '@/console/clinics';
@@ -22,7 +23,7 @@ export default async function ClinicPage({ params }: { params: Promise<{ id: str
   const suggested = c.trialEndsOn && c.trialEndsOn >= today ? addDays(c.trialEndsOn, 7) : trialEnd(today);
   return (
     <>
-      <PageHead title={c.name} sub={c.branchRows.map((b) => `${b.name} (${b.code})`).join(' · ')} right={<Link className="secondary-btn" href="/console">All clinics</Link>} />
+      <PageHead title={c.name} sub={`${showWorkspaceId(c.workspaceCode)} · ${c.branchRows.map((b) => `${b.name} (${b.code})`).join(' · ')}`} right={<Link className="secondary-btn" href="/console">All clinics</Link>} />
       <div className="tiles">
         <Tile k={c.stage.label} l="Stage" foot={c.stage.next ?? 'Nothing to do'} tone={c.stage.tone === 'good' ? 'good' : c.stage.tone === 'warn' ? 'alert' : undefined} />
         <Tile k={dayWord(c.lastClosedOn)} l="Last day closed" foot={`${c.closedLast7} closed in 7 days`} />
@@ -46,11 +47,11 @@ export default async function ClinicPage({ params }: { params: Promise<{ id: str
           <Card title="Plan" note={PLAN_LABEL[c.plan]}>
             <div className="c-forms">
               <div>
-                <p style={{ marginTop: 0 }}>{c.access.mode === 'view_only' ? (c.access.why === 'paused' ? 'Paused: everyone there can look, but not change anything.' : `The trial ended on ${displayDate(c.trialEndsOn!)}. Everyone there can look, but not change anything.`) : c.trialEndsOn && c.plan === 'trial' ? `On trial until the end of ${displayDate(c.trialEndsOn)}. After that it becomes view-only; nothing is deleted.` : 'No end date.'}</p>
+                <p style={{ marginTop: 0 }}>{c.access.mode === 'view_only' ? (c.access.why === 'paused' ? 'Paused: everyone there can look, but not change anything.' : `The trial ended on ${displayDate(c.trialEndsOn!)}. Everyone there can look, but not change anything.`) : c.trialEndsOn && c.plan === 'trial' ? `On trial until the end of ${displayDate(c.trialEndsOn)}. After that it becomes view-only; nothing is deleted.` : c.plan === 'books' && c.renewsOn ? `Paying until ${displayDate(c.renewsOn)}. Nothing happens by itself that day: ask for the next year, then set a new date.` : 'No end date.'}</p>
                 <ActionForm action={trialAction} submit="Set trial end" tone="secondary-btn" className="c-row">{id}<Field name="endsOn" label="Trial runs to the end of" type="date" defaultValue={suggested} min={today} /></ActionForm>
               </div>
               <div className="page-actions">
-                {c.plan !== 'books' ? <ActionForm action={planAction} submit="Mark as paying" tone="secondary-btn" confirm={`Mark ${c.name} as a paying clinic? The trial end date goes away.`}>{id}<input type="hidden" name="plan" value="books" /></ActionForm> : null}
+                <ActionForm action={planAction} submit={c.plan === 'books' ? 'Set renewal date' : 'Mark as paying'} tone="secondary-btn" className="c-row" confirm={c.plan === 'books' ? undefined : `Mark ${c.name} as a paying clinic? The trial end date goes away.`}>{id}<input type="hidden" name="plan" value="books" /><Field name="renewsOn" label="Paid until" type="date" defaultValue={c.renewsOn ?? addDays(today, 365)} min={addDays(today, 1)} /></ActionForm>
                 {c.plan !== 'pilot' ? <ActionForm action={planAction} submit="Make it a free pilot" tone="secondary-btn" confirm={`Make ${c.name} a free pilot with no end date?`}>{id}<input type="hidden" name="plan" value="pilot" /></ActionForm> : null}
               </div>
               {c.pausedAt ? <ActionForm action={pauseAction} submit="Resume this clinic">{id}<input type="hidden" name="pause" value="0" /></ActionForm> : <ActionForm action={pauseAction} submit="Pause this clinic" tone="danger-btn" confirm={`Pause ${c.name}? Within a minute nobody there can bill, take payments or book. They can still see and export everything.`}>{id}<input type="hidden" name="pause" value="1" /></ActionForm>}
@@ -59,6 +60,7 @@ export default async function ClinicPage({ params }: { params: Promise<{ id: str
         )}
         <Card title="Set-up">
           <dl className="kv">
+            <dt>Bills</dt><dd>{c.realBillsFrom ? `Real since ${displayDate(businessDate(c.realBillsFrom))}` : 'Test bills. The owner switches in Settings → Real bills'}</dd>
             <dt>Prices</dt><dd>{c.prices.priced} of {c.prices.all} treatments have a price</dd>
             <dt>Branches</dt><dd>{c.branchRows.map((b) => `${b.name}${b.city && b.city !== b.name ? `, ${b.city}` : ''}${b.gstRegistered ? ', GST registered' : ''}`).join('; ')}</dd>
             {c.contactName ? <><dt>Prepared for</dt><dd>{c.contactName}, {formatIndianMobile(c.contactPhone ?? '')}</dd></> : null}

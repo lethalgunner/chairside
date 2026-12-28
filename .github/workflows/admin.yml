@@ -18,7 +18,7 @@ on:
         description: "seed: which file"
         default: seed/pilot0.json
       org:
-        description: "invite: organisation name exactly as seeded"
+        description: "invite: workspace ID (like CS-482-716) or the exact clinic name"
         default: Dr. Vij Dental Clinic & Implant Center
       email:
         description: "invite: the person's email"

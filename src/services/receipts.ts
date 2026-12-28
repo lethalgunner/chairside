@@ -221,7 +221,8 @@ async function writeReceipt(
   const { branchId, date } = at;
   const open = await outstandingInvoices(tx, ctx.orgId, branchId, at.patientId);
   const allocation = allocateReceipt(input.amountPaise as Paise, open);
-  const { number } = await nextDocumentNumber(tx, {
+  const [who] = await tx.select({ name: patients.fullName }).from(patients).where(and(eq(patients.id, at.patientId), eq(patients.orgId, ctx.orgId))).limit(1);
+  const { number, testSeries } = await nextDocumentNumber(tx, {
     orgId: ctx.orgId,
     branchId,
     branchCode: at.branchCode,
@@ -236,6 +237,8 @@ async function writeReceipt(
       patientId: at.patientId,
       number,
       receivedOn: date,
+      testSeries,
+      patientName: who?.name ?? null,
       mode: input.mode,
       reference: input.reference || null,
       amountPaise: input.amountPaise,
@@ -366,6 +369,7 @@ export interface ReceiptDetail {
   branchName: string;
   patientId: string;
   patientName: string;
+  testSeries: boolean;
   cancelledAt: Date | null;
   cancelReason: string | null;
   allocations: { invoiceId: string; number: string; amountPaise: Paise }[];
@@ -402,7 +406,8 @@ export async function getReceipt(ctx: TenantContext, receiptId: string): Promise
     branchId: row.r.branchId,
     branchName: row.branchName,
     patientId: row.r.patientId,
-    patientName: row.patientName,
+    patientName: row.r.patientName ?? row.patientName,
+    testSeries: row.r.testSeries,
     cancelledAt: row.r.cancelledAt,
     cancelReason: row.r.cancelReason,
     allocations: allocs.map((a) => ({ ...a, amountPaise: a.amountPaise as Paise })),

@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb, type Tx } from '@/db/client';
 import { memberships, organisations, users } from '@/db/schema';
 import { ROLE_LABELS, type Role } from '@/domain/permissions';
@@ -46,7 +46,7 @@ export async function findPeople(q: string): Promise<FoundPerson[]> {
     })
     .from(users)
     .innerJoin(organisations, eq(organisations.id, users.orgId))
-    .where(and(eq(organisations.isDemo, false), or(ilike(users.fullName, like), ilike(users.email, like))))
+    .where(and(eq(organisations.isDemo, false), isNull(organisations.sandboxOf), or(ilike(users.fullName, like), ilike(users.email, like))))
     .orderBy(asc(users.fullName))
     .limit(30);
   return rows.map((r) => ({ ...r, roles: r.roles.map((x) => ROLE_LABELS[x as Role] ?? x).join(', ') }));

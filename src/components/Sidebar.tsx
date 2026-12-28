@@ -2,18 +2,25 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useActionForm } from '@/lib/nav/use-action-form';
 import { signOutAction, switchBranchAction } from '@/app/actions/auth';
 
 interface Props {
   userName: string;
+  clinicName: string;
+  /** As shown to people, e.g. CS-482-716. */
+  workspaceId: string;
   branches: { id: string; name: string; gstRegistered: boolean }[];
   activeBranchId: string;
   can: { patients: boolean; bill: boolean; dayClose: boolean; reports: boolean; scorecard?: boolean; gst: boolean; settings: boolean; stock: boolean; messages?: boolean };
 }
 
-export default function Sidebar({ userName, branches, activeBranchId, can }: Props) {
+export default function Sidebar({ userName, clinicName, workspaceId, branches, activeBranchId, can }: Props) {
   const path = usePathname();
+  // On a phone the menu is behind one button (UX audit, finding 15), and closes when you arrive somewhere.
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [path]);
   const { busy: pending, send, navigate } = useActionForm('branch.switch');
   const link = (href: string, label: string) => {
     const active = href === '/' ? path === '/' : path.startsWith(href);
@@ -25,13 +32,14 @@ export default function Sidebar({ userName, branches, activeBranchId, can }: Pro
   };
 
   return (
-    <aside className="sidebar">
+    <aside className={menu ? 'sidebar open' : 'sidebar'}>
       <div className="brand">
         <span className="brand-mark" aria-hidden="true">
           C
         </span>
-        <span className="brand-name">Chairside</span>
+        <span className="brand-name">{clinicName}</span>
       </div>
+      <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="main-menu" onClick={() => setMenu((x) => !x)}>{menu ? 'Close' : 'Menu'}</button>
 
       <div className="branch-switch">
         <label className="lbl" htmlFor="branch-select">
@@ -62,7 +70,7 @@ export default function Sidebar({ userName, branches, activeBranchId, can }: Pro
         )}
       </div>
 
-      <nav className="main" aria-label="Main">
+      <nav className="main" id="main-menu" aria-label="Main">
         {can.patients && activeBranchId !== 'all' ? (
           <Link href="/patients/new" className="newpt">
             <span aria-hidden="true">+</span> New patient
@@ -89,13 +97,14 @@ export default function Sidebar({ userName, branches, activeBranchId, can }: Pro
       </nav>
 
       <div className="sidebar-foot">
-        <div className="who">{userName}</div>
+        <Link href="/account" className="who" title="My account">{userName}</Link>
         <Link href="/help" className="linkish small help-link">Help and what’s new</Link>
         <form action={signOutAction}>
           <button type="submit" className="linkish">
             Sign out
           </button>
         </form>
+        <div className="ws">Chairside · <span className="sr-only">Workspace ID </span>{workspaceId}</div>
       </div>
     </aside>
   );

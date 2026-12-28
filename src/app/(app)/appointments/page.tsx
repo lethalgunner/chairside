@@ -49,6 +49,8 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
         title="Appointments"
         sub={`${date === today ? 'Today, ' : ''}${shortDay(date)} · ${active.length} booked${rows.length - active.length ? ` · ${rows.length - active.length} cancelled` : ''}`}
         right={
+          <>
+          {canBook ? <Link className="cta" href={`/appointments/new${date > today ? `?date=${date}` : ''}`}>Book appointment</Link> : null}
           <nav className="day-nav" aria-label="Pick a day">
             <Link className="secondary" href={q(addDays(date, -1))} aria-label="Previous day">←</Link>
             {date !== today ? <Link className="secondary" href={q(today)}>Today</Link> : null}
@@ -59,6 +61,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
               <button type="submit" className="secondary-btn">Go</button>
             </form>
           </nav>
+          </>
         }
       />
       {justBooked && justBookedHref ? (

@@ -52,6 +52,10 @@ export const SCREEN_HELP: Record<string, string> = {
   '/settings/print': 'bill-header',
   '/settings/reminders': 'set-up-reminders',
   '/settings/team': 'team-and-roles',
+  '/settings/plan': 'plan-and-contact',
+  '/settings/activity': 'activity',
+  '/settings/bills': 'real-bills',
+  '/account': 'my-account',
   '/start': 'set-up-your-clinic',
   '/stock': 'stock',
   '/unbilled': 'done-not-billed',
@@ -93,6 +97,19 @@ export interface ReleaseNote {
 
 /** Newest first. */
 export const WHATS_NEW: ReleaseNote[] = [
+  {
+    id: '2026-12-basics',
+    date: '2026-12-28',
+    items: [
+      'Real bills: the owner can now switch off “test bill” in Settings → Real bills.',
+      'Your clinic’s name is at the top of every screen, and its workspace ID at the bottom of the menu.',
+      'Settings → Plan shows what you have, what it costs and how to reach us. Settings → Activity shows who did what.',
+      'Press your name in the menu to change your own password.',
+      'Search bills by number, patient or phone, and see only the unpaid ones.',
+      'Branches and Bill header now show what you’ve saved, with Edit beside each.',
+      'On a phone the menu is one button, so the page starts near the top.',
+    ],
+  },
   {
     id: '2026-12-trial',
     date: '2026-12-23',

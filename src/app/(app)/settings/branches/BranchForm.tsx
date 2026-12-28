@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { saveBranchAction } from '@/app/actions/settings';
 import { useActionForm } from '@/lib/nav/use-action-form';
@@ -21,17 +22,15 @@ interface Branch {
   upiPayee: string;
 }
 
-/** One branch's details. Field ids carry the branch code so two forms on the page never clash. */
+/** One branch's details, opened from the list. */
 export default function BranchForm({ branch, states }: { branch: Branch; states: string[] }) {
   const { busy: pending, notSent, send, release, navigate } = useActionForm('branch.update');
   const [d, setD] = useState(branch);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const id = (k: string) => `${branch.code}-${k}`;
 
   const text = (k: keyof Branch) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setSaved(false);
     setD((x) => ({ ...x, [k]: e.target.value }));
   };
   const err = (k: string) => (errors[k] ? <div className="hint err-text" id={id(`${k}-err`)}>{errors[k]}</div> : null);
@@ -48,8 +47,7 @@ export default function BranchForm({ branch, states }: { branch: Branch; states:
       if (!res.ok) return setError(res.error);
       if (!res.data.ok) return setErrors(res.data.fieldErrors);
       setErrors({});
-      setSaved(true);
-      await navigate();
+      await navigate(`/settings/branches?saved=${branch.code}`);
     })();
   }
 
@@ -97,7 +95,6 @@ export default function BranchForm({ branch, states }: { branch: Branch; states:
                 type="checkbox"
                 checked={d.gstRegistered}
                 onChange={(e) => {
-                  setSaved(false);
                   setD((x) => ({ ...x, gstRegistered: e.target.checked }));
                 }}
               />{' '}
@@ -134,9 +131,9 @@ export default function BranchForm({ branch, states }: { branch: Branch; states:
         </div>
         {error ? <div className="callout warn" role="alert">{error}</div> : null}
         <NotSent message={notSent} />
-        {saved ? <div className="callout good" role="status">{d.name} saved.</div> : null}
         <div className="actions">
           <button className="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : `Save ${branch.name}`}</button>
+          <Link className="secondary" href="/settings/branches">Cancel</Link>
         </div>
       </div>
     </form>

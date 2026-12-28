@@ -3,6 +3,43 @@ import type { Article } from './load';
 
 export const ARTICLES: Article[] = [
  {
+  "slug": "activity",
+  "title": "See who did what",
+  "category": "settings",
+  "order": 10,
+  "summary": "Every bill, payment, change and sign-in, with the person’s name.",
+  "can": [],
+  "who": "Clinic owners",
+  "keywords": [
+   "activity",
+   "log",
+   "audit",
+   "history",
+   "who changed",
+   "who cancelled",
+   "theft",
+   "staff"
+  ],
+  "related": [
+   "team-and-roles",
+   "cancel-a-bill-or-payment"
+  ],
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Open **Settings → Activity**. The newest is at the top. Pick **Money**, **Patients**, **Settings** or **Sign-ins and access** to narrow it, or pick one person."
+   },
+   {
+    "t": "p",
+    "text": "Bill and payment numbers open the bill or payment. Look here first if a bill was cancelled and you want to know who did it."
+   },
+   {
+    "t": "p",
+    "text": "Nobody can edit or delete this list from Chairside, not even the owner."
+   }
+  ]
+ },
+ {
   "slug": "bill-header",
   "title": "Bill header",
   "category": "settings",
@@ -806,7 +843,7 @@ export const ARTICLES: Article[] = [
    {
     "t": "ul",
     "items": [
-     "Each branch: whether the day is closed, bills, and money by mode. \"Closed 5 days in a row\" is a good habit showing.",
+     "Each branch: whether the day is closed, bills, and money by mode. \"Last 5 days all closed\" is a good habit showing.",
      "**Stock**, **Messages**, **Appointments** and **Waiting room** appear when there's something to look at.",
      "An amber note means an earlier day was never closed."
     ]
@@ -1350,7 +1387,7 @@ export const ARTICLES: Article[] = [
    },
    {
     "t": "warn",
-    "text": "These papers are marked \"TEST, not for filing\". A CA hasn't yet confirmed how Chairside treats each kind of item. Don't file from them."
+    "text": "These are working papers, not for filing. Your CA should check how each kind of item is treated. Don't file from them."
    },
    {
     "t": "h2",
@@ -1594,6 +1631,42 @@ export const ARTICLES: Article[] = [
   ]
  },
  {
+  "slug": "my-account",
+  "title": "Change your password",
+  "category": "start",
+  "order": 7,
+  "summary": "Your own details, and a new password.",
+  "can": [],
+  "who": "Everyone",
+  "keywords": [
+   "password",
+   "change",
+   "account",
+   "profile",
+   "my account",
+   "email",
+   "sign out everywhere"
+  ],
+  "related": [
+   "sign-in",
+   "team-and-roles"
+  ],
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Press your name at the bottom of the menu to open **My account**."
+   },
+   {
+    "t": "p",
+    "text": "Type your **Current password**, then the new one twice, and press **Change password**. You stay signed in here and are signed out everywhere else."
+   },
+   {
+    "t": "p",
+    "text": "To change your name, email or access, ask your clinic's owner. Forgotten your password? See [Sign in](sign-in)."
+   }
+  ]
+ },
+ {
   "slug": "not-yet",
   "title": "What Chairside doesn't do yet",
   "category": "help",
@@ -1643,8 +1716,8 @@ export const ARTICLES: Article[] = [
       "Collect it in the old software for now"
      ],
      [
-      "Official tax invoices",
-      "Bills are marked as test bills. Give patients the bill from your old software"
+      "Real bills with GST",
+      "If your clinic is registered for GST, talk to Chairside before switching to [real bills](real-bills)"
      ],
      [
       "Sending WhatsApp messages without anyone pressing send",
@@ -1727,7 +1800,7 @@ export const ARTICLES: Article[] = [
       "Check the internet, then press the button again. It's safe: you won't get two"
      ],
      [
-      "**Something went wrong and nothing was saved. Try again, or tell KS if it repeats.**",
+      "**Something went wrong and nothing was saved. Try again. If it keeps happening, contact Chairside (Settings → Plan).**",
       "Try once more. If it repeats, tell the owner what you were doing"
      ],
      [
@@ -1999,6 +2072,57 @@ export const ARTICLES: Article[] = [
   ]
  },
  {
+  "slug": "plan-and-contact",
+  "title": "Your plan, workspace ID, and how to reach us",
+  "category": "settings",
+  "order": 9,
+  "summary": "What you have, what it costs, and the number to quote when you write to us.",
+  "can": [],
+  "who": "Clinic owners",
+  "keywords": [
+   "plan",
+   "licence",
+   "license",
+   "price",
+   "renewal",
+   "workspace id",
+   "support",
+   "contact",
+   "email",
+   "help",
+   "pilot",
+   "trial"
+  ],
+  "related": [
+   "free-trial",
+   "export-your-data",
+   "activity"
+  ],
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Open **Settings → Plan**. It shows your plan, its price, how long it runs, and how many branches and people you have."
+   },
+   {
+    "t": "h2",
+    "text": "Your workspace ID",
+    "id": "your-workspace-id"
+   },
+   {
+    "t": "p",
+    "text": "Every clinic has one. It looks like CS-482-716 and never changes. It's also at the bottom of the menu, on every screen, so anyone at the clinic can read it out."
+   },
+   {
+    "t": "p",
+    "text": "Include it when you write to us, so we know which clinic you mean. It isn't a password: knowing it doesn't let anyone in."
+   },
+   {
+    "t": "warn",
+    "text": "Never send us a password, or a patient's name or number."
+   }
+  ]
+ },
+ {
   "slug": "prescriptions",
   "title": "Write a prescription",
   "category": "clinical",
@@ -2223,7 +2347,76 @@ export const ARTICLES: Article[] = [
    },
    {
     "t": "warn",
-    "text": "While your clinic is testing alongside its old software, bills print as **TEST BILL · NOT A TAX INVOICE**. Don't give those to patients."
+    "text": "While your clinic is testing alongside its old software, bills print as **TEST BILL · NOT A TAX INVOICE**. Don't give those to patients. The owner switches to real ones in [Settings → Real bills](real-bills)."
+   }
+  ]
+ },
+ {
+  "slug": "real-bills",
+  "title": "Switch from test bills to real bills",
+  "category": "settings",
+  "order": 8,
+  "summary": "When and how to drop the “test bill” label.",
+  "can": [],
+  "who": "Clinic owners",
+  "keywords": [
+   "test bill",
+   "not a tax invoice",
+   "real",
+   "label",
+   "remove",
+   "number",
+   "series",
+   "ca",
+   "go live"
+  ],
+  "related": [
+   "bill-header",
+   "print-and-share",
+   "running-alongside"
+  ],
+  "blocks": [
+   {
+    "t": "p",
+    "text": "A new clinic starts on test bills. They print **TEST BILL · NOT A TAX INVOICE**, so nobody gives one to a patient while you're still trying Chairside out."
+   },
+   {
+    "t": "h2",
+    "text": "To switch",
+    "id": "to-switch"
+   },
+   {
+    "t": "ol",
+    "items": [
+     "Show your CA a printed bill. Check the name and address at the top in [Bill header](bill-header).",
+     "Open **Settings → Real bills**.",
+     "Tick both boxes and press **Switch to real bills**."
+    ]
+   },
+   {
+    "t": "p",
+    "text": "If you still use your old software too, turn that off first in **Settings → Clinic**."
+   },
+   {
+    "t": "h2",
+    "text": "What changes",
+    "id": "what-changes"
+   },
+   {
+    "t": "ul",
+    "items": [
+     "New bills and payments lose the \"test\" label and start at number 1.",
+     "Bills you've already made stay as test bills. If a patient needs a real one, cancel the test bill and make it again.",
+     "What patients owe, payments and reports carry on as they are."
+    ]
+   },
+   {
+    "t": "p",
+    "text": "You can press **Go back to test bills** only until your first real bill or payment."
+   },
+   {
+    "t": "warn",
+    "text": "Registered for GST? Talk to Chairside first. We go through the tax on your bills with your CA before they become real."
    }
   ]
  },
@@ -2348,7 +2541,7 @@ export const ARTICLES: Article[] = [
    },
    {
     "t": "warn",
-    "text": "Bills made during this time say **TEST BILL · NOT A TAX INVOICE** when printed. Give patients the bill from your old software, not this one."
+    "text": "Bills made during this time say **TEST BILL · NOT A TAX INVOICE** when printed. Give patients the bill from your old software, not this one. When you're ready to bill only in Chairside, see [Switch from test bills to real bills](real-bills)."
    },
    {
     "t": "h2",

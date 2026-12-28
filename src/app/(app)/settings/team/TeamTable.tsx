@@ -19,7 +19,7 @@ export interface TeamRow {
 }
 
 function LoginPill({ row }: { row: TeamRow }) {
-  if (row.status === 'set_up') return <span className="pill paid">Set up</span>;
+  if (row.status === 'set_up') return <span className="pill paid">Can sign in</span>;
   if (row.status === 'pending') return <span className="pill due">Invite pending, until {row.inviteUntil}</span>;
   if (row.status === 'expired') return <span className="pill credit">Link expired or not sent</span>;
   return <span className="muted small">No login</span>;

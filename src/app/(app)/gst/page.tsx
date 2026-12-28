@@ -12,7 +12,7 @@ export default async function GstPage({ searchParams }: { searchParams: Promise<
   const papers = await gstPapers(ctx, scopeBranchIds(ctx), month);
   return (
     <>
-      <PageHead title="GST working papers" sub="TEST, not for filing. Built from the tax stored on each bill line. A CA has not yet confirmed the treatment." />
+      <PageHead title="GST working papers" sub="Not for filing: working papers for your CA to check. Built from the tax on each bill line." />
       <form className="search-row" action="/gst">
         <label htmlFor="month">Month</label>
         <input id="month" name="month" type="month" defaultValue={month} />

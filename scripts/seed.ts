@@ -9,13 +9,15 @@ import { readFileSync } from 'node:fs';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { closeDb, getDb } from '../src/db/client';
+import { findOrg } from '../src/services/find-org';
 import { branches, catalogueItems, memberships, organisations, users } from '../src/db/schema';
 import { isGoodsCategory } from '../src/domain/catalogue';
 import { isValidBranchCode } from '../src/domain/numbering';
 import { ensureProvider } from '../src/services/providers';
 
 const file = z.object({
-  org: z.object({ name: z.string().min(2) }),
+  // workspaceId names an existing clinic exactly; without it the name must fit only one.
+  org: z.object({ name: z.string().min(2), workspaceId: z.string().optional() }),
   branches: z
     .array(
       z.object({
@@ -55,8 +57,9 @@ async function main() {
   }
   const db = getDb();
 
-  let [org] = await db.select().from(organisations).where(eq(organisations.name, data.org.name)).limit(1);
-  if (!org) [org] = await db.insert(organisations).values({ name: data.org.name }).returning();
+  let org = await findOrg(db, data.org.workspaceId ?? data.org.name);
+  if (!org && data.org.workspaceId) throw new Error(`No clinic has workspace ID ${data.org.workspaceId}`);
+  if (!org) org = (await db.insert(organisations).values({ name: data.org.name }).returning())[0]!;
   const orgId = org!.id;
 
   const branchIds = new Map<string, string>();

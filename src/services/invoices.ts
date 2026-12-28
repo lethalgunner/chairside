@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb, type Tx } from '@/db/client';
 import {
@@ -100,7 +100,7 @@ export async function issueBill(ctx: TenantContext, raw: IssueBillInput): Promis
       await ensureDayOpen(tx, { orgId: ctx.orgId, branchId, branchName: branch.name, date, defaultFloatPaise: branch.defaultFloatPaise });
 
       const [patient] = await tx
-        .select({ id: patients.id })
+        .select({ id: patients.id, fullName: patients.fullName })
         .from(patients)
         .where(and(eq(patients.id, input.patientId), eq(patients.orgId, ctx.orgId)))
         .limit(1);
@@ -180,7 +180,7 @@ export async function issueBill(ctx: TenantContext, raw: IssueBillInput): Promis
         throw e;
       }
 
-      const { number, financialYear } = await nextDocumentNumber(tx, {
+      const { number, financialYear, testSeries } = await nextDocumentNumber(tx, {
         orgId: ctx.orgId,
         branchId,
         branchCode: branch.code,
@@ -197,6 +197,8 @@ export async function issueBill(ctx: TenantContext, raw: IssueBillInput): Promis
           number,
           financialYear,
           issuedOn: date,
+          testSeries,
+          patientName: patient.fullName,
           status: 'issued',
           gstRegistered: branch.gstRegistered,
           gstin: branch.gstin,
@@ -495,7 +497,9 @@ export interface InvoiceDetail {
   gstRegistered: boolean;
   gstin: string | null;
   patientId: string;
+  /** As written on the bill (ADR-024); older bills show the name as it is now. */
   patientName: string;
+  testSeries: boolean;
   doctorName: string | null;
   voidReason: string | null;
   createdBy: string | null;
@@ -550,7 +554,8 @@ export async function getInvoice(ctx: TenantContext, invoiceId: string): Promise
     gstRegistered: i.gstRegistered,
     gstin: i.gstin,
     patientId: i.patientId,
-    patientName: row.patientName,
+    patientName: i.patientName ?? row.patientName,
+    testSeries: i.testSeries,
     doctorName: row.doctorName,
     voidReason: i.voidReason,
     createdBy: i.createdBy,
@@ -586,9 +591,35 @@ export interface InvoiceRow {
   duePaise: Paise;
 }
 
+/** "842", "KNP/26-27/000012", a name, a phone or part of any of them. */
+function billSearch(q: string) {
+  const like = `%${q.replace(/[%_\\]/g, '')}%`;
+  const digits = q.replace(/\D/g, '');
+  return or(
+    ilike(invoices.number, like),
+    ilike(patients.fullName, like),
+    // Only something typed as a number is looked for in phone numbers, so "Dr 2" doesn't match half the clinic.
+    digits.length >= 4 && /^[\d\s+-]+$/.test(q) ? ilike(patients.phone, `%${digits}%`) : undefined,
+  )!;
+}
+
+export interface BillCount { n: number; duePaise: Paise }
+/** How many bills match, so a list of the latest can say what it is out of. */
+export async function countInvoices(ctx: TenantContext, opts: { branchIds: string[]; openOnly?: boolean; q?: string }): Promise<BillCount> {
+  const ids = opts.branchIds.filter((b) => ctx.branchIds.includes(b));
+  if (ids.length === 0) return { n: 0, duePaise: ZERO };
+  const paid = paidOnInvoiceSql();
+  const conds = [eq(invoices.orgId, ctx.orgId), inArray(invoices.branchId, ids)];
+  if (opts.openOnly) conds.push(eq(invoices.status, 'issued'), sql`${invoices.totalPaise} > ${paid}`);
+  const q = opts.q?.trim();
+  if (q) conds.push(billSearch(q));
+  const [r] = await getDb().select({ n: sql<number>`count(*)::int`, due: sql`coalesce(sum(case when ${invoices.status} = 'issued' then ${invoices.totalPaise} - ${paid} else 0 end), 0)` }).from(invoices).innerJoin(patients, eq(patients.id, invoices.patientId)).where(and(...conds));
+  return { n: r?.n ?? 0, duePaise: toPaise(r?.due) };
+}
+
 export async function listInvoices(
   ctx: TenantContext,
-  opts: { branchIds: string[]; patientId?: string; /** Several patients at once (the "₹ due" badge, Sprint 8). */ patientIds?: string[]; openOnly?: boolean; limit?: number; /** Only bills issued on this business date (Bills "Today", T27). */ issuedOn?: string },
+  opts: { branchIds: string[]; patientId?: string; /** Several patients at once (the "₹ due" badge, Sprint 8). */ patientIds?: string[]; openOnly?: boolean; limit?: number; /** Only bills issued on this business date (Bills "Today", T27). */ issuedOn?: string; /** Part of a bill number, or a patient's name, phone or file number. */ q?: string; offset?: number },
 ): Promise<InvoiceRow[]> {
   const ids = opts.branchIds.filter((b) => ctx.branchIds.includes(b));
   if (ids.length === 0) return [];
@@ -600,6 +631,8 @@ export async function listInvoices(
     conds.push(inArray(invoices.patientId, opts.patientIds));
   }
   if (opts.issuedOn) conds.push(eq(invoices.issuedOn, opts.issuedOn));
+  const q = opts.q?.trim();
+  if (q) conds.push(billSearch(q));
   if (opts.openOnly) conds.push(eq(invoices.status, 'issued'), sql`${invoices.totalPaise} > ${paid}`);
   const rows = await getDb()
     .select({
@@ -619,7 +652,8 @@ export async function listInvoices(
     .innerJoin(branches, eq(branches.id, invoices.branchId))
     .where(and(...conds))
     .orderBy(...(opts.openOnly ? [asc(invoices.issuedOn), asc(invoices.createdAt)] : [desc(invoices.createdAt)]))
-    .limit(opts.limit ?? 200);
+    .limit(opts.limit ?? 200)
+    .offset(opts.offset ?? 0);
   return rows.map((r) => {
     const total = r.totalPaise as Paise;
     const p = toPaise(r.paid);

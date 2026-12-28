@@ -1,3 +1,4 @@
+import { makesTestBills } from './bill-series';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { getDb, type DB, type Tx } from '@/db/client';
 import { branches } from '@/db/schema';
@@ -86,6 +87,9 @@ export async function listBranchSettings(ctx: TenantContext): Promise<BranchSett
   return rows.map((b) => ({ ...toInfo(b), addressLine: b.addressLine }));
 }
 
+/** ⚖️ Real bills with GST wait for a CA (ADR-024), so a clinic on real bills can't start charging it by itself. */
+const GST_NEEDS_US = 'Your bills are real now. Before a branch charges GST, talk to Chairside: we check the tax with your CA first.';
+
 export type SaveBranchResult = { ok: true } | { ok: false; fieldErrors: FieldErrors };
 
 /**
@@ -103,6 +107,7 @@ export async function updateBranchDetails(ctx: TenantContext, branchId: string, 
       .where(and(eq(branches.id, branchId), eq(branches.orgId, ctx.orgId)))
       .for('update');
     if (!b) throw new ForbiddenError();
+    if (checked.value.gstRegistered && !b.gstRegistered && !(await makesTestBills(tx, ctx.orgId))) return { ok: false as const, fieldErrors: { gstin: GST_NEEDS_US } };
     await tx.update(branches).set(checked.value).where(and(eq(branches.id, b.id), eq(branches.orgId, ctx.orgId)));
     const before = {
       name: b.name,
@@ -200,6 +205,7 @@ export async function createBranch(ctx: TenantContext, input: BranchDetailsInput
   if (!code.ok || !details.ok) return { ok: false, fieldErrors };
   try {
     return await getDb().transaction(async (tx) => {
+      if (details.value.gstRegistered && !(await makesTestBills(tx, ctx.orgId))) return { ok: false as const, fieldErrors: { gstin: GST_NEEDS_US } };
       const id = await insertBranch(tx, ctx.orgId, code.code, details);
       await writeAudit(tx, ctx, { action: 'branch.create', entityType: 'branch', entityId: id, branchId: id, after: { code: code.code, ...details.value } });
       return { ok: true as const, id };

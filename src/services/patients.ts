@@ -174,6 +174,13 @@ export async function registerAtBranch(
   return fileNumber;
 }
 
+/** How many patients the clinic has, for "latest 50 of 1,122". */
+export async function countPatients(ctx: TenantContext): Promise<number> {
+  if (!canAnywhere(ctx, 'patient.view')) throw new ForbiddenError();
+  const [r] = await getDb().select({ n: sql<number>`count(*)::int` }).from(patients).where(eq(patients.orgId, ctx.orgId));
+  return r?.n ?? 0;
+}
+
 /** Search by phone digits (any part), name or file number. Empty query → most recent patients. */
 export async function searchPatients(ctx: TenantContext, query: string, limit = 20): Promise<PatientSummary[]> {
   if (!canAnywhere(ctx, 'patient.view')) throw new ForbiddenError();

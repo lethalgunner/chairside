@@ -13,7 +13,6 @@ import { listInvoices } from '@/services/invoices';
 import { getPatient } from '@/services/patients';
 import { reminderTargets } from '@/services/reminders';
 import { patientAccount, patientReceipts } from '@/services/reports';
-import { testSeriesEnabled } from '@/services/util';
 import { openRecalls, MAX_RECALL_DAYS } from '@/services/recalls';
 import { openVisitFor } from '@/services/visits';
 import { upcomingForPatient } from '@/services/appointments';
@@ -26,6 +25,9 @@ import { defaultDueOn, dueInWords, RECALL_KINDS, RECALL_LABEL, VISIT_LABEL } fro
 import { AddToQueue, CloseRecall, RecallForm } from './FrontDesk';
 import RemindButton from '@/components/RemindButton';
 import { Card, Empty, MODE_LABEL, PageHead, StatusPill } from '@/components/ui';
+
+/** The ledger keeps the payment mode as a code; people read "UPI". */
+const statementText = (s: string | null | undefined) => (s ?? '').split(' · ').map((x) => MODE_LABEL[x.replace(' ', '_')] ?? x).join(' · ');
 
 const ENTRY_LABEL: Record<string, string> = {
   invoice: 'Bill',
@@ -148,7 +150,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                 href={r.href}
                 amountLabel={formatINR(r.amountPaise)}
                 lastLabel={r.lastSentAt ? remindedLabel(r.lastSentAt) : null}
-                confirmOldSystem={testSeriesEnabled() && clinic.parallelRun}
+                confirmOldSystem={clinic.parallelRun}
               />
             </div>
           ))}
@@ -345,7 +347,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
                   <tr key={i}>
                     <td>{displayDate(e.occurredOn)}</td>
                     <td>{ENTRY_LABEL[e.entryType] ?? e.entryType}</td>
-                    <td className="mono small">{e.narration}</td>
+                    <td className="mono small">{statementText(e.narration)}</td>
                     <td className="num">{e.amountPaise < 0 ? `−${formatINR(Math.abs(e.amountPaise) as Paise)}` : formatINR(e.amountPaise)}</td>
                     <td className="num strong">{formatINR(e.runningBalancePaise)}</td>
                   </tr>

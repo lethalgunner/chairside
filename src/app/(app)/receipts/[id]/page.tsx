@@ -19,7 +19,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHead
-        eyebrow={`Payment · TEST SERIES · ${r.branchName}`}
+        eyebrow={`Payment${r.testSeries ? ' · TEST SERIES' : ''} · ${r.branchName}`}
         title={r.number}
         sub={`${displayDate(r.receivedOn)} · ${r.patientName}`}
         right={cancelled ? <span className="pill credit">Cancelled</span> : <span className="pill paid">Received</span>}

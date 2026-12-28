@@ -56,6 +56,8 @@ Local Postgres 16 is enough; set `PW_CHROMIUM` to a Chromium binary if Playwrigh
   Help is public: nothing internal, no real clinic or patient.
 - **Chairside Admin and the website (ADR-023).** `src/console/` + `src/app/console/` are KS's only; clinic code never imports
   them. `src/app/(site)/` may only claim what works today (`site.test.ts`). Demo code touches `is_demo` clinics only.
+- **UX basics (audit 28 Dec, ADR-024).** Settings show what's saved, with Edit; never open on a form. Lists say "50 of 842".
+  Every new audit action needs words in `src/domain/activity.ts`. Look at each screen twice: empty, and already filled in.
 
 ## Stop and ask KS (do not guess) when
 - A change would alter a convention above, a GST treatment or rate, pricing/entitlements, or an accepted ADR.

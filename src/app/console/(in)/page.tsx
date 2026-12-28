@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { showWorkspaceId } from '@/domain/workspace';
 import { requireOperator } from '@/console/session';
 import { listClinics } from '@/console/clinics';
 import { getHealth } from '@/console/health';
@@ -33,7 +34,7 @@ export default async function ClinicsPage() {
               <tbody>
                 {clinics.map((c) => (
                   <tr key={c.id}>
-                    <td className="strong" data-label="Clinic"><Link className="link" href={`/console/clinics/${c.id}`}>{c.name}</Link></td>
+                    <td className="strong" data-label="Clinic"><Link className="link" href={`/console/clinics/${c.id}`}>{c.name}</Link><div className="muted small mono">{showWorkspaceId(c.workspaceCode)}</div></td>
                     <td data-label="Stage"><span className={`c-dot ${c.stage.tone}`} aria-hidden="true" />{c.stage.label}</td>
                     <td data-label="Plan">{PLAN_LABEL[c.plan]}{c.access.mode === 'full' && c.access.trialDaysLeft ? <span className="muted small"> · {c.access.trialDaysLeft} {c.access.trialDaysLeft === 1 ? 'day' : 'days'} left</span> : null}</td>
                     <td data-label="Last day closed">{dayWord(c.lastClosedOn)}</td>

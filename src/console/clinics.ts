@@ -28,6 +28,10 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export interface ClinicRow {
   id: string;
   name: string;
+  /** Six digits (ADR-024). */
+  workspaceCode: string;
+  realBillsFrom: Date | null;
+  renewsOn: string | null;
   plan: Plan;
   access: Access;
   stage: Stage;
@@ -53,7 +57,7 @@ export interface ClinicRow {
 export async function listClinics(today = businessDate(), onlyId?: string): Promise<ClinicRow[]> {
   const since = addDays(today, -6);
   const rows = await getDb().execute(sql`
-    select o.id, o.name, o.plan, o.trial_ends_on::text as trial_ends_on, o.paused_at, o.is_demo, o.demo_built_at, o.contact_name, o.contact_phone, o.awaiting_claim_since, o.created_at,
+    select o.id, o.name, o.workspace_code, o.real_bills_from, o.renews_on::text as renews_on, o.plan, o.trial_ends_on::text as trial_ends_on, o.paused_at, o.is_demo, o.demo_built_at, o.contact_name, o.contact_phone, o.awaiting_claim_since, o.created_at,
       (select count(*) from branches b where b.org_id = o.id) as branches,
       (select count(*) from users u where u.org_id = o.id and u.active and u.password_hash is not null) as staff,
       (select count(*) from patients p where p.org_id = o.id) as patients,
@@ -65,7 +69,7 @@ export async function listClinics(today = businessDate(), onlyId?: string): Prom
       (select max(a.occurred_at) from audit_log a where a.org_id = o.id and a.action in ('sign_in', 'password_set_from_invite', 'signup', 'claimed')) as last_sign_in,
       (select max(c.expires_at) from clinic_claims c where c.clinic_id = o.id and c.used_at is null) as link_expires
     from organisations o
-    ${onlyId ? sql`where o.id = ${onlyId}` : sql``}
+    where o.sandbox_of is null ${onlyId ? sql`and o.id = ${onlyId}` : sql``}
     order by o.is_demo, o.created_at desc`);
   const when = (v: unknown) => (v ? new Date(v as string) : null);
   return (rows as unknown as Record<string, unknown>[]).map((r) => {
@@ -77,6 +81,9 @@ export async function listClinics(today = businessDate(), onlyId?: string): Prom
     return {
       id: String(r.id),
       name: String(r.name),
+      workspaceCode: String(r.workspace_code ?? ''),
+      realBillsFrom: when(r.real_bills_from),
+      renewsOn: (r.renews_on as string | null) ?? null,
       plan: r.plan as Plan,
       access,
       stage: clinicStage(
@@ -277,13 +284,14 @@ export async function setTrialEnd(op: Operator, clinicId: string, endsOn: string
   });
 }
 
-export async function setPlan(op: Operator, clinicId: string, plan: 'pilot' | 'books'): Promise<void> {
+export async function setPlan(op: Operator, clinicId: string, plan: 'pilot' | 'books', renewsOn: string | null = null, today = businessDate()): Promise<void> {
+  if (renewsOn && (!isIsoDate(renewsOn) || renewsOn <= today || renewsOn > addDays(today, 1100))) throw new UserFacingError('Pick a renewal date from tomorrow to three years ahead.');
   await getDb().transaction(async (tx) => {
     const o = await lockClinic(tx, clinicId);
     if (o.isDemo) throw new UserFacingError('The demo clinic has no plan.');
     if (o.awaitingClaimSince) throw new UserFacingError('The owner hasn’t claimed this clinic yet.');
-    await tx.update(organisations).set({ plan, trialEndsOn: null }).where(eq(organisations.id, o.id));
-    await logOperator(tx, op, 'clinic.plan', { clinic: o, detail: plan });
+    await tx.update(organisations).set({ plan, trialEndsOn: null, renewsOn: plan === 'books' ? renewsOn : null }).where(eq(organisations.id, o.id));
+    await logOperator(tx, op, 'clinic.plan', { clinic: o, detail: renewsOn && plan === 'books' ? `${plan}, renews ${renewsOn}` : plan });
   });
 }
 

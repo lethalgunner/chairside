@@ -7,13 +7,12 @@ import { amountInWords } from '@/domain/words';
 import { getPrintHeader } from '@/services/branches';
 import { getInvoice } from '@/services/invoices';
 import { getPatient } from '@/services/patients';
-import { testSeriesEnabled } from '@/services/util';
 import PrintHead, { PrintBar } from '@/components/PrintHead';
 
 /**
  * A printable bill (Sprint 5, LET-174), printed or saved as PDF by the
- * browser. Until a CA signs off GST and the real bill series starts, every
- * printout says it is a test and not a tax invoice. ⚖️
+ * browser. A bill made before the owner switched to real bills says it is a
+ * test and not a tax invoice, for ever. ⚖️
  */
 export default async function PrintBillPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requireContext();
@@ -22,10 +21,11 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
   if (!inv) notFound();
   const [head, patient] = await Promise.all([getPrintHeader(ctx, inv.branchId), getPatient(ctx, inv.patientId)]);
   const t = inv.totals;
-  const test = testSeriesEnabled();
+  const test = inv.testSeries; // the bill's own, so an old test bill still says so after the switch (ADR-024)
   // The clinic doesn't want HSN/SAC on treatment bills. A bill that charges GST
   // keeps it until a CA says otherwise. The code stays stored and exported. ⚖️
   const showHsn = t.taxablePaise > 0;
+  // A clinic that isn't registered for GST has nothing to say about GST on its bills.
   return (
     <>
       <PrintBar title={`Bill ${inv.number}`} back={{ href: `/invoices/${inv.id}`, label: 'Back to bill' }} testNote={test ? 'Test series: not a tax invoice' : null} />
@@ -52,7 +52,7 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
               <th className="num">Qty</th>
               <th className="num">Rate</th>
               <th className="num">Discount</th>
-              <th className="num">GST</th>
+              {inv.gstRegistered ? <th className="num">GST</th> : null}
               <th className="num">Amount</th>
             </tr>
           </thead>
@@ -69,7 +69,7 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
                   <td className="num">{l.quantity}</td>
                   <td className="num">{formatINR(l.unitPricePaise as Paise)}</td>
                   <td className="num">{l.discountPaise ? formatINR(l.discountPaise as Paise) : '—'}</td>
-                  <td className="num">{l.gstRateBp ? `${l.gstRateBp / 100}%` : 'Exempt'}</td>
+                  {inv.gstRegistered ? <td className="num">{l.gstRateBp ? `${l.gstRateBp / 100}%` : 'Exempt'}</td> : null}
                   <td className="num">{formatINR(l.lineTotalPaise as Paise)}</td>
                 </tr>
               );

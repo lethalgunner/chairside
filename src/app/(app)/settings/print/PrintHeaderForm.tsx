@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { savePrintHeaderAction } from '@/app/actions/settings';
 import { useActionForm } from '@/lib/nav/use-action-form';
@@ -9,15 +10,13 @@ import PrintHead, { type PrintHeadProps } from '@/components/PrintHead';
 type Draft = { printName: string; printAddress: string; printEmail: string; printFooter: string; printLogo: string };
 
 /** One branch's printed header, with a live preview (LET-174). */
-export default function PrintHeaderForm({ branchId, branchName, initial, preview }: { branchId: string; branchName: string; initial: Draft; preview: PrintHeadProps }) {
+export default function PrintHeaderForm({ branchId, branchCode, branchName, initial, preview }: { branchId: string; branchCode: string; branchName: string; initial: Draft; preview: PrintHeadProps }) {
   const { busy, notSent, send, release, navigate } = useActionForm('branch.print_header');
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const id = (k: string) => `${k}-${branchId}`;
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setSaved(false);
     setDraft((d) => ({ ...d, [k]: e.target.value }));
   };
   const err = (k: string) => (errors[k] ? <div className="hint err-text" id={`${id(k)}-err`}>{errors[k]}</div> : null);
@@ -40,11 +39,10 @@ export default function PrintHeaderForm({ branchId, branchName, initial, preview
     void (async () => {
       const res = await send(() => savePrintHeaderAction(branchId, draft));
       if (!res) return;
-      release();
+      if (!res.ok || !res.data.ok) release();
       if (!res.ok) return setError(res.error);
       if (!res.data.ok) return setErrors(res.data.fieldErrors);
-      setSaved(true);
-      await navigate();
+      await navigate(`/settings/print?saved=${branchCode}`);
     })();
   }
 
@@ -95,10 +93,10 @@ export default function PrintHeaderForm({ branchId, branchName, initial, preview
           {live.footer ? <div className="print-foot">{live.footer}</div> : null}
         </div>
         {error ? <div className="callout warn" role="alert">{error}</div> : null}
-        {saved ? <div className="callout good" role="status">Saved. New printouts use it.</div> : null}
         <NotSent message={notSent} />
         <div className="actions">
           <button className="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save header'}</button>
+          <Link className="secondary" href="/settings/print">Cancel</Link>
         </div>
       </div>
     </form>

@@ -7,7 +7,6 @@ import { remindedLabel } from '@/domain/whatsapp';
 import { scopeBranchIds } from '@/services/context';
 import { reminderKey, reminderTargets } from '@/services/reminders';
 import { receivables } from '@/services/reports';
-import { testSeriesEnabled } from '@/services/util';
 import { Card, Empty, PageHead, Tile } from '@/components/ui';
 import RemindButton from '@/components/RemindButton';
 
@@ -35,7 +34,7 @@ export default async function ReceivablesPage() {
     }),
   );
   const showRemind = targets.size > 0;
-  const confirmOldSystem = testSeriesEnabled() && (await getClinicSettings(ctx)).parallelRun;
+  const confirmOldSystem = (await getClinicSettings(ctx)).parallelRun;
   return (
     <>
       <PageHead title="Receivables" sub="Open bills, oldest first: the order to follow up." />

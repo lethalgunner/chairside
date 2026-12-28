@@ -10,7 +10,7 @@ export function PageHead({ eyebrow, title, sub, right }: { eyebrow?: string; tit
   return (
     <div className="page-head">
       <div>
-        {eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
+        {eyebrow === 'Settings' ? <Link className="eyebrow back-link" href="/settings">← All settings</Link> : eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
         <h1>{title}</h1>
         {sub ? <div className="sub">{sub}</div> : null}
       </div>

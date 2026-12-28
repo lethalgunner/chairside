@@ -32,6 +32,7 @@ import {
   uniqueIndex,
   index,
   check,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -159,6 +160,8 @@ export const organisations = pgTable('organisations', {
    */
   plan: text('plan').notNull().default('pilot'),
   trialEndsOn: date('trial_ends_on'),
+  /** A paying clinic's year ends here. Shown to the owner; nothing happens by itself on the day. */
+  renewsOn: date('renews_on'),
   pausedAt: timestamp('paused_at', { withTimezone: true }),
   /** Synthetic data only. The demo builder refuses to touch a clinic without this. */
   isDemo: boolean('is_demo').notNull().default(false),
@@ -170,8 +173,25 @@ export const organisations = pgTable('organisations', {
   awaitingClaimSince: timestamp('awaiting_claim_since', { withTimezone: true }),
   claimedAt: timestamp('claimed_at', { withTimezone: true }),
   termsVersion: text('terms_version'),
+  /**
+   * The workspace ID people read out: six digits, the last a check digit, shown
+   * as CS-482-716 (ADR-024). The database makes it, so no way of creating a
+   * clinic can forget it, and a trigger stops it ever changing. It names a
+   * workspace; it never proves who is asking. Null only on a sandbox, which
+   * goes by its workspace's ID.
+   */
+  workspaceCode: text('workspace_code').default(sql`new_workspace_code()`),
+  /** Set on a sandbox: the live workspace it belongs to (ADR-024). One each. */
+  sandboxOf: uuid('sandbox_of').references((): AnyPgColumn => organisations.id),
+  sandboxBuiltAt: timestamp('sandbox_built_at', { withTimezone: true }),
+  /** When the owner switched from test bills to real ones (ADR-024). Null = test. */
+  realBillsFrom: timestamp('real_bills_from', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
+  workspaceCodeUnique: uniqueIndex('organisations_workspace_code_unique').on(t.workspaceCode),
+  sandboxUnique: uniqueIndex('organisations_sandbox_of_unique').on(t.sandboxOf),
+  codeCheck: check('organisations_code_check', sql`(${t.sandboxOf} is null) = (${t.workspaceCode} is not null)`),
+  sandboxCheck: check('organisations_sandbox_check', sql`${t.sandboxOf} is null or (${t.realBillsFrom} is null and not ${t.isDemo})`),
   planCheck: check('organisations_plan_check', sql`${t.plan} in ('pilot', 'trial', 'books', 'demo')`),
 }));
 
@@ -275,10 +295,13 @@ export const users = pgTable(
     /** Dental council registration, required on a valid prescription. */
     registrationNumber: text('registration_number'),
     active: boolean('active').notNull().default(true),
+    /** In a sandbox: the real person this stands for (ADR-024). It has no email or password, so nobody can sign in as it. */
+    liveUserId: uuid('live_user_id').references((): AnyPgColumn => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     orgIdx: index('users_org_idx').on(t.orgId),
+    liveUserUnique: uniqueIndex('users_live_user_unique').on(t.liveUserId),
     // Sign-in identity. Stored lower-cased; Postgres allows many NULLs.
     emailUnique: uniqueIndex('users_email_unique').on(t.email),
   }),
@@ -800,7 +823,10 @@ export const invoiceSeries = pgTable(
     /** e.g. '2026-27' */
     financialYear: text('financial_year').notNull(),
     documentType: documentTypeEnum('document_type').notNull(),
+    /** The test series (T). */
     lastNumber: integer('last_number').notNull().default(0),
+    /** The real series, counted apart so it starts at 1 (ADR-024). */
+    realLastNumber: integer('real_last_number').notNull().default(0),
   },
   (t) => ({
     seriesUnique: uniqueIndex('invoice_series_unique').on(
@@ -828,6 +854,10 @@ export const invoices = pgTable(
     number: text('number').notNull(),
     financialYear: text('financial_year').notNull(),
     issuedOn: date('issued_on').notNull(),
+    /** Fixed at issue: a test bill says so for ever, whatever the clinic does later (ADR-024). */
+    testSeries: boolean('test_series').notNull().default(true),
+    /** Who it was made out to, as written that day. Null on bills from before ADR-024: those show the name now. */
+    patientName: text('patient_name'),
     status: invoiceStatusEnum('status').notNull().default('draft'),
 
     /** Snapshot of whether the branch was GST-registered when this was issued. */
@@ -922,6 +952,9 @@ export const receipts = pgTable(
       .references(() => patients.id),
     number: text('number').notNull(),
     receivedOn: date('received_on').notNull(),
+    /** As on bills (ADR-024). */
+    testSeries: boolean('test_series').notNull().default(true),
+    patientName: text('patient_name'),
     mode: paymentModeEnum('mode').notNull(),
     /** UPI VPA, card terminal id, cheque number — whatever identifies the payment. */
     reference: text('reference'),
@@ -1144,10 +1177,12 @@ export const sessions = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
+    /** Which side of the workspace this browser is on (ADR-024). Every sign-in starts live. */
+    env: text('env').notNull().default('live'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
-  (t) => ({ userIdx: index('sessions_user_idx').on(t.userId) }),
+  (t) => ({ userIdx: index('sessions_user_idx').on(t.userId), envCheck: check('sessions_env_check', sql`${t.env} in ('live', 'sandbox')`) }),
 );
 
 export const loginFailures = pgTable(

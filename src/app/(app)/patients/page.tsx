@@ -1,20 +1,23 @@
 import Link from 'next/link';
 import { requireContext } from '@/lib/auth';
 import { formatIndianMobile } from '@/domain/phone';
-import { searchPatients } from '@/services/patients';
+import { countPatients, searchPatients } from '@/services/patients';
 import { Card, Empty, PageHead } from '@/components/ui';
+
+const LIMIT = 50;
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const ctx = await requireContext();
   const { q = '' } = await searchParams;
-  const results = await searchPatients(ctx, q, 50);
+  const [results, total] = await Promise.all([searchPatients(ctx, q, LIMIT), countPatients(ctx)]);
+  const title = q ? (results.length === LIMIT ? `First ${LIMIT} matches` : `${results.length} ${results.length === 1 ? 'match' : 'matches'}`) : results.length < total ? `Latest ${results.length} of ${total.toLocaleString('en-IN')} patients` : `${total} patient${total === 1 ? '' : 's'}`;
   const canCreate = ctx.activeBranchId !== 'all';
 
   return (
     <>
       <PageHead
         title="Patients"
-        sub={q ? `Results for “${q}”` : 'Most recently registered'}
+        sub={q ? `Results for “${q}”` : 'Newest first. Search to find anyone.'}
         right={canCreate ? <Link className="cta" href={`/patients/new${q ? `?q=${encodeURIComponent(q)}` : ''}`}>New patient</Link> : null}
       />
       <form className="search-row" role="search" action="/patients">
@@ -26,7 +29,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
           Search
         </button>
       </form>
-      <Card title={`${results.length} patient${results.length === 1 ? '' : 's'}`} flush>
+      <Card title={title} flush>
         {results.length === 0 ? (
           <Empty action={canCreate ? { href: `/patients/new${q ? `?q=${encodeURIComponent(q)}` : ''}`, label: 'Register a new patient' } : undefined}>
             {q ? 'No patient matches that. Check the spelling or try the last digits of their phone.' : 'No patients yet.'}

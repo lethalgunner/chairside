@@ -19,7 +19,7 @@ related: close-the-day, done-not-billed, money-owed, pilot-scorecard
 Billed and collected rarely match on a given day. People pay old bills today, and today's bills later.
 
 ## Below that
-- Each branch: whether the day is closed, bills, and money by mode. "Closed 5 days in a row" is a good habit showing.
+- Each branch: whether the day is closed, bills, and money by mode. "Last 5 days all closed" is a good habit showing.
 - **Stock**, **Messages**, **Appointments** and **Waiting room** appear when there's something to look at.
 - An amber note means an earlier day was never closed.
 

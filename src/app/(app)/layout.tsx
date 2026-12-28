@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireContext } from '@/lib/auth';
 import { listBranches } from '@/services/branches';
 import { canOrgWide } from '@/domain/permissions';
@@ -8,6 +9,7 @@ import { remindersConfigured } from '@/services/messages';
 import Sidebar from '@/components/Sidebar';
 import GlobalSearch from '@/components/GlobalSearch';
 import HelpLink from '@/components/HelpLink';
+import { showWorkspaceId } from '@/domain/workspace';
 import { RENDER_KEY_ID } from '@/lib/nav/after-action';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +28,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </a>
       <Sidebar
         userName={ctx.userName}
+        clinicName={clinic.name}
+        workspaceId={showWorkspaceId(clinic.workspaceCode)}
         branches={branches.map((b) => ({ id: b.id, name: b.name, gstRegistered: b.gstRegistered }))}
         activeBranchId={ctx.activeBranchId}
         can={{
@@ -58,9 +62,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </header>
         {access?.mode === 'view_only' ? (
-          <div className="trial-bar" role="status"><strong>{access.why === 'paused' ? 'This clinic is paused.' : 'The trial has ended.'}</strong> You can see everything and the owner can export it, but nothing can be added or changed. Talk to Chairside to carry on.</div>
+          <div className="trial-bar" role="status"><strong>{access.why === 'paused' ? 'This clinic is paused.' : 'The trial has ended.'}</strong> You can see everything and the owner can export it, but nothing can be added or changed. {canOrgWide(ctx.grants, 'data.export') ? <Link className="link" href="/settings/plan">See your plan</Link> : 'Ask your clinic’s owner.'}</div>
         ) : access?.trialDaysLeft && canOrgWide(ctx.grants, 'staff.manage') ? (
-          <div className="trial-bar">Trial: <strong>{access.trialDaysLeft} {access.trialDaysLeft === 1 ? 'day' : 'days'} left</strong>. After that you can still see and export everything.</div>
+          <div className="trial-bar">Trial: <strong>{access.trialDaysLeft} {access.trialDaysLeft === 1 ? 'day' : 'days'} left</strong>. After that you can still see and export everything. <Link className="link" href="/settings/plan">See your plan</Link></div>
         ) : null}
         <main id="main">{children}</main>
       </div>

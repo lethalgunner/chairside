@@ -15,4 +15,4 @@ To send a bill to a patient, save it as a PDF and attach it yourself in WhatsApp
 
 The logo, address and footer come from [Bill header](bill-header).
 
->! While your clinic is testing alongside its old software, bills print as **TEST BILL · NOT A TAX INVOICE**. Don't give those to patients.
+>! While your clinic is testing alongside its old software, bills print as **TEST BILL · NOT A TAX INVOICE**. Don't give those to patients. The owner switches to real ones in [Settings → Real bills](real-bills).

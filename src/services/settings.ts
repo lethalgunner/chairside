@@ -20,6 +20,12 @@ export interface SettingsAccess {
   reminders: boolean;
   /** Bring your data: patients and coming appointments (Sprint 9). Owner only. */
   import: boolean;
+  /** What the clinic pays for, and how to reach us (UX audit, 28 Dec). */
+  plan: boolean;
+  /** Who did what. */
+  activity: boolean;
+  /** Test bills or real ones (ADR-024). */
+  realBills: boolean;
 }
 
 export function settingsAccess(ctx: TenantContext): SettingsAccess {
@@ -34,6 +40,10 @@ export function settingsAccess(ctx: TenantContext): SettingsAccess {
     clinic: canOrgWide(ctx.grants, 'staff.manage'),
     reminders: canOrgWide(ctx.grants, 'staff.manage'),
     import: canOrgWide(ctx.grants, 'staff.manage'),
+    // An owner whose trial is over keeps only looking and exporting, and needs this page most.
+    plan: canOrgWide(ctx.grants, 'data.export'),
+    activity: canOrgWide(ctx.grants, 'data.export'),
+    realBills: canOrgWide(ctx.grants, 'staff.manage'),
   };
 }
 

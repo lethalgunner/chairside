@@ -131,11 +131,12 @@ test('owner: doctor profile and calendar link (no patient names in the feed), bi
   expect((await page.request.get(url.replace(/.$/, url.endsWith('A') ? 'B' : 'A'))).status()).toBe(404);
 
   await page.goto('/settings/print');
+  await page.getByRole('link', { name: 'Edit Demo Kanpur bill header' }).click();
   const kanpur = page.getByRole('form', { name: 'Demo Kanpur bill header' });
   await kanpur.getByLabel('Clinic name as printed').fill('Vij Dental Care Kanpur');
   await kanpur.getByLabel('Footer').fill('Mon–Sat 10 am – 7 pm');
   await kanpur.getByRole('button', { name: 'Save header' }).click();
-  await expect(kanpur.getByText('Saved. New printouts use it.')).toBeVisible();
+  await expect(page.getByText('Saved. New printouts from Demo Kanpur use it.')).toBeVisible();
   await axeClean(page, 'settings print');
 
   await page.goto('/settings/medicines');

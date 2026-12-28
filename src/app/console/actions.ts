@@ -131,8 +131,9 @@ export async function trialAction(form: FormData): Promise<ConsoleResult> {
 export async function planAction(form: FormData): Promise<ConsoleResult> {
   return act('clinic.plan', async (op) => {
     const plan = str(form, 'plan') === 'books' ? 'books' : 'pilot';
-    await setPlan(op, str(form, 'clinicId', 40), plan);
-    return { ok: true, message: plan === 'books' ? 'Marked as paying. There’s no end date now.' : 'Marked as a free pilot. There’s no end date now.' };
+    const renewsOn = plan === 'books' ? str(form, 'renewsOn', 10) || null : null;
+    await setPlan(op, str(form, 'clinicId', 40), plan, renewsOn);
+    return { ok: true, message: plan === 'books' ? (renewsOn ? `Paying until ${displayDate(renewsOn)}. The owner sees this date.` : 'Marked as paying, with no renewal date.') : 'Marked as a free pilot. There’s no end date now.' };
   });
 }
 export async function pauseAction(form: FormData): Promise<ConsoleResult> {

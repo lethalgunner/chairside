@@ -1,8 +1,11 @@
 'use server';
 
+import { cookies } from 'next/headers';
+import { changeOwnPassword, type ChangePasswordResult } from '@/services/account';
+import { backToTestBills, switchToRealBills } from '@/services/bill-series';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getContext } from '@/lib/auth';
+import { getContext, SESSION_COOKIE } from '@/lib/auth';
 import { saveClinicSettings, saveRecallDays, type SaveClinicResult } from '@/services/clinic';
 import { saveDiscountCaps } from '@/services/discounts';
 import { createBranch, savePrintHeader, updateBranchDetails, type CreateBranchResult, type SaveBranchResult } from '@/services/branches';
@@ -309,4 +312,29 @@ export async function saveRecallDaysAction(input: Record<string, string>): Promi
   const res = await run('clinic.recall_days', () => saveRecallDays(ctx, parse(z.record(z.string().max(20), z.string().max(10)), input)));
   if (res.ok && res.data.ok) revalidatePath('/', 'layout');
   return res;
+}
+
+/** Settings → Real bills (ADR-024). Owner only; the service checks. */
+export async function realBillsAction(input: { onlyHere: boolean; caSeen: boolean }): Promise<ActionResult<undefined>> {
+  const ctx = await getContext();
+  if (!ctx) return signedOut('bills.real');
+  const res = await run('bills.real', () => switchToRealBills(ctx, parse(z.object({ onlyHere: z.boolean(), caSeen: z.boolean() }), input)).then(() => undefined));
+  if (res.ok) revalidatePath('/', 'layout');
+  return res;
+}
+export async function backToTestBillsAction(): Promise<ActionResult<undefined>> {
+  const ctx = await getContext();
+  if (!ctx) return signedOut('bills.back_to_test');
+  const res = await run('bills.back_to_test', () => backToTestBills(ctx).then(() => undefined));
+  if (res.ok) revalidatePath('/', 'layout');
+  return res;
+}
+
+/** My account → Change password. For the signed-in person only. */
+export async function changePasswordAction(input: { current: string; next: string; again: string }): Promise<ActionResult<ChangePasswordResult>> {
+  const ctx = await getContext();
+  const sid = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!ctx || !sid) return signedOut('account.password');
+  const pw = z.string().max(200);
+  return run('account.password', () => changeOwnPassword(ctx, sid, parse(z.object({ current: pw, next: pw, again: pw }), input)));
 }

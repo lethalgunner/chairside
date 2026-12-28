@@ -15,7 +15,7 @@ For the first days, enter everything in both systems. Your old software stays th
 3. Chairside says whether they match. If not, it tells you how many bills or how much money may be missing.
 4. Add anything missing, then close the day.
 
->! Bills made during this time say **TEST BILL · NOT A TAX INVOICE** when printed. Give patients the bill from your old software, not this one.
+>! Bills made during this time say **TEST BILL · NOT A TAX INVOICE** when printed. Give patients the bill from your old software, not this one. When you're ready to bill only in Chairside, see [Switch from test bills to real bills](real-bills).
 
 ## If the numbers don't match
 Check these in order. It's nearly always one of the first two.

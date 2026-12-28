@@ -41,7 +41,7 @@ export async function run<T>(name: string, fn: () => Promise<T>): Promise<Action
     }
     if (err instanceof UserFacingError || err instanceof ForbiddenError) return { ok: false, error: err.message };
     console.error('[action] unexpected error:', err instanceof Error ? `${err.name}: ${err.message}` : 'unknown');
-    return { ok: false, error: 'Something went wrong and nothing was saved. Try again, or tell KS if it repeats.' };
+    return { ok: false, error: 'Something went wrong and nothing was saved. Try again. If it keeps happening, contact Chairside (Settings → Plan).' };
   } finally {
     const ms = performance.now() - started;
     const line = actionLogLine(name, ms, outcome);

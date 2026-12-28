@@ -89,7 +89,7 @@ export default function NewItemForm({ initialName, taxCategories, rates, onAdded
                   <option key={r} value={r}>{r / 100}%</option>
                 ))}
               </select>
-              {errors.gstRateBp ? err('gstRateBp') : <div className="hint">Not yet confirmed by a CA.</div>}
+              {errors.gstRateBp ? err('gstRateBp') : <div className="hint">Check the rate with your CA.</div>}
             </div>
           </>
         )}

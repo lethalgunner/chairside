@@ -13,7 +13,7 @@ export default function Terms() {
       <h2>What you get</h2>
       <p>Your clinic can use Chairside for the plan and time you’ve agreed with us. The first {SITE.trialDays} days are free. After that, if you don’t pay, your clinic becomes view-only and nothing is deleted.</p>
       <h2>Early access means early</h2>
-      <p>Chairside is new. Keep your current software going until you’re sure. Bills made in Chairside are marked as test bills until we both agree, with your CA, that your clinic is ready for real ones. Don’t give test bills to patients.</p>
+      <p>Chairside is new. Keep your current software going until you’re sure. Bills made in Chairside are marked as test bills until you switch to real ones in Settings. Have your CA check a printed bill first. Don’t give test bills to patients.</p>
       <h2>Your data is yours</h2>
       <p>You own everything your clinic puts in. We store it and use it only to run Chairside for you. You can download it at any time. How we handle it is in the <Link className="s-text" href="/privacy">privacy notice</Link>.</p>
       <h2>What we need from you</h2>

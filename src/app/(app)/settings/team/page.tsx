@@ -23,10 +23,7 @@ export default async function TeamPage() {
   const [people, unlinked, branches] = await Promise.all([listStaff(ctx), listWithoutLogin(ctx), staffBranchOptions(ctx)]);
   return (
     <>
-      <PageHead eyebrow="Settings" title="Team" sub="Invite links work once, for 72 hours. Nobody else ever sees the password they choose." />
-      <Card title="Invite someone">
-        <InviteForm roles={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))} branches={branches} unlinked={unlinked} />
-      </Card>
+      <PageHead eyebrow="Settings" title="Team" sub="Everyone signs in as themselves, so the records show who did what." right={<a className="cta" href="#invite">Invite someone</a>} />
       <Card title="People" note={`${people.filter((p) => p.active).length} active`} flush>
         {people.length === 0 ? (
           <Empty>No one yet.</Empty>
@@ -46,6 +43,9 @@ export default async function TeamPage() {
             branches={branches}
           />
         )}
+      </Card>
+      <div id="invite" /><Card title="Invite someone">
+        <InviteForm roles={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))} branches={branches} unlinked={unlinked} />
       </Card>
       <details className="card role-table">
         <summary>What each role can do</summary>

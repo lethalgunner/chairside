@@ -46,6 +46,9 @@ export default function CatalogueEditor({ items, taxCategories, rates }: Props) 
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [pasting, setPasting] = useState(false);
+  const [find, setFind] = useState('');
+  const needle = find.trim().toLowerCase();
+  const shown = needle ? items.filter((i) => `${i.code} ${i.name} ${i.category ?? ''}`.toLowerCase().includes(needle)) : items;
   const exempt = draft.taxCategory === 'exempt_healthcare';
   const [sched, setSched] = useState<Sched>(NO_SCHED);
 
@@ -189,6 +192,7 @@ export default function CatalogueEditor({ items, taxCategories, rates }: Props) 
       )}
       <section className="card" aria-label="Items">
         <header><h2>Items</h2><span className="note">{items.filter((i) => i.active).length} active</span></header>
+        {items.length > 10 ? <div className="list-find"><label className="sr-only" htmlFor="find-item">Find in the price list</label><input id="find-item" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find by name, code or category" autoComplete="off" />{needle ? <span className="muted small" role="status">{shown.length} found</span> : null}</div> : null}
         <div className="body flush tablewrap">
           <table className="stack-table">
             <thead>
@@ -203,7 +207,7 @@ export default function CatalogueEditor({ items, taxCategories, rates }: Props) 
               </tr>
             </thead>
             <tbody>
-              {items.map((i) => (
+              {shown.map((i) => (
                 <tr key={i.id} className={i.active ? undefined : 'muted'}>
                   <td className="mono" data-label="Code">{i.code}</td>
                   <td>{i.name}<div><CategoryLabel c={i.taxCategory} /></div></td>

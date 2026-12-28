@@ -21,7 +21,7 @@ export default async function CataloguePage() {
   return (
     <>
       <PageHead eyebrow="Settings" title="Price list" sub="One price list for every branch. Deactivated items stay on old bills but can’t be added to new ones." />
-      <div className="callout warn" role="note">GST rates are not yet confirmed by a CA. Issued bills keep the rate they were issued with.</div>
+      <div className="callout warn" role="note">Check GST rates with your CA: Chairside fills in a usual one, and you decide. Bills already issued keep their rate.</div>
       <CatalogueEditor
         items={items.map((i) => ({ ...i, price: toRupeeString(i.pricePaise) }))}
         taxCategories={TAX_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_DEFAULTS[c].label, hsnSacCode: CATEGORY_DEFAULTS[c].hsnSacCode, gstRateBp: CATEGORY_DEFAULTS[c].gstRateBp }))}

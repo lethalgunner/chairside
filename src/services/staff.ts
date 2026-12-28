@@ -208,7 +208,7 @@ export async function passwordResetLink(ctx: TenantContext, userId: string): Pro
   assertStaffManager(ctx);
   return getDb().transaction(async (tx) => {
     const u = await orgUser(tx, ctx, userId, true);
-    if (u.id === ctx.userId) throw new UserFacingError('You can’t reset your own password here. Ask another owner, or KS.');
+    if (u.id === ctx.userId) throw new UserFacingError('Change your own password under your name, at the bottom of the menu.');
     if (!u.active) throw new UserFacingError('Reactivate them before sending a new link.');
     if (!u.email) throw new UserFacingError('Add an email for them first, using Invite.');
     if (!u.passwordHash) throw new UserFacingError('They haven’t set a password yet. Use “New link” instead.');
